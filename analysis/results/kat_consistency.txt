@@ -1,0 +1,37 @@
+# python3 analysis/run.py kat_consistency
+=== 1. Standalone NIST FIPS 203 ML-KEM-{768,1024} Canonical KAT Verification ===
+Suite         Idx   EK_B   CT_B   EK SHA-256 (prefix)    CT SHA-256 (prefix)    Shared Secret (prefix)   Tamper & >=3329
+------------  ---   ----   ----   --------------------   --------------------   ----------------------   ---------------
+ML-KEM-768     #0   1184   1088   4dfb6281539b28de92..   ca63de09e952ab6a68..   2ab5c83221e5c34af9f6..   1/1 rej + badEK
+ML-KEM-768     #1   1184   1088   4f8d391d23848b50b4..   0366591a24a63099c9..   e7bec5cd2051a8df29b2..   1/1 rej + badEK
+ML-KEM-768     #2   1184   1088   eabd764a0322382379..   015b0400186560f085..   2ce7954a8bade6f4f0eb..   1/1 rej + badEK
+ML-KEM-768     #3   1184   1088   523e3c3f4fb3acacc6..   56ff882ad44b478fc5..   d0eed49c0b124d38aaf2..   1/1 rej + badEK
+ML-KEM-768     #4   1184   1088   2150ed8639e23e14e9..   af5d6dc22af3a35dc0..   5dffcb1f49b9193c4ad9..   1/1 rej + badEK
+ML-KEM-1024    #0   1568   1568   d8594a5bf241c6a4cb..   43e36684333586f2fa..   2e2987e2e36556d364f2..   1/1 rej + badEK
+ML-KEM-1024    #1   1568   1568   1053594c7cf76e9f0c..   418efb8bd1c36fb669..   383c339983ff2e74e1f3..   1/1 rej + badEK
+ML-KEM-1024    #2   1568   1568   e1ecb611e02d30ea8a..   065c346a947000df9a..   bf0aa0c3cb773a5adf37..   1/1 rej + badEK
+ML-KEM-1024    #3   1568   1568   1647095d0e42e56384..   06f8784798b595abab..   49692f454c7b02d16ed9..   1/1 rej + badEK
+ML-KEM-1024    #4   1568   1568   96f58074d45820514f..   c2210417e28eb64e1a..   bd6a1f0eb0f8e5bd7f60..   1/1 rej + badEK
+
+=== 2. Dual-Strand Cloaked OHQC-OML-{1,3,5} Canonical KAT, Tamper & Dual-Canonicality Summary ===
+Suite        Idx   PK_B    CT_B   PK SHA-256 (prefix)   CT SHA-256 (prefix)   Cloaked CT2 (prefix)   Shared Secret (prefix)   Checks
+----------   ---   ----   -----   -------------------   -------------------   --------------------   ----------------------   ------
+OHQC-OML-1    #0   3425    5521   cbb29b1d846cacd85..   0fb37de60d55012c2..   308bb6805e2bfcfe8f..   710e5c56724d050a44c6..   2/2+2pk
+OHQC-OML-1    #1   3425    5521   83a6efcd69d5d7391..   b64876f6363c58daf..   e4a5200918332ce009..   f30d658de6275f450da0..   2/2+2pk
+OHQC-OML-1    #2   3425    5521   3f57355ac2371c66d..   bf089f8644535354d..   0121dec0ca1cf420f7..   b8fbcbbef5f796158aaa..   2/2+2pk
+OHQC-OML-1    #3   3425    5521   cd8105c272e203216..   ad91b97862e31498c..   7ef85c6f63fea8f6e4..   0b4823b89cd268210721..   2/2+2pk
+OHQC-OML-1    #4   3425    5521   b500b1e7ff307ef81..   7eb5b8237483a7eed..   7e48e40ce8f2bf625e..   2ce8635cf8bbef026c30..   2/2+2pk
+OHQC-OML-3    #0   6082   10546   2ae7c37909b15c88b..   d032bf280dd7845f3..   b5a2a67f93034d4299..   474a4c90dd704b6abb55..   2/2+2pk
+OHQC-OML-3    #1   6082   10546   3ab1dce38e6422122..   ecdfea1f136d6666f..   5b91afbb59644f7a5d..   8ebb1c24f9ae20bc631a..   2/2+2pk
+OHQC-OML-3    #2   6082   10546   912a6d8ceb391726c..   cb19bf9bfb2e4fc27..   ef8b80e08e482b2dbb..   f5a3c0dea85206adb47c..   2/2+2pk
+OHQC-OML-3    #3   6082   10546   116e9be8f635f835e..   b5e7747d7b7feb3cb..   b3037ec27032222380..   6e78ad1e5ea0c33b3971..   2/2+2pk
+OHQC-OML-3    #4   6082   10546   25ee88107d23208f4..   7eb212436f01e7dbb..   5e4997e5f33ec45453..   494e8349bd54114d8bad..   2/2+2pk
+OHQC-OML-5    #0   8805   15989   348479efcd2632c7e..   e6e42ece79a2ee6e5..   f68af14e99fab556fa..   06a168f1ad4eda086820..   2/2+2pk
+OHQC-OML-5    #1   8805   15989   78788a1aca78209b3..   b42f48654c470868a..   aed73991216040fd08..   9784dcac701f0f4903db..   2/2+2pk
+OHQC-OML-5    #2   8805   15989   dfa66eeb0e2d4ee5e..   be0974ab1d747239c..   122ce895ecfe37dfab..   d96639703feac2cdbb15..   2/2+2pk
+OHQC-OML-5    #3   8805   15989   d7e4bedc8b1316a1b..   41dc007e9c59eab53..   524cc48e5f20c9948f..   036ea81ac8e5acc06b28..   2/2+2pk
+OHQC-OML-5    #4   8805   15989   b7ea8b8d39d7fb3c4..   8962207994c4c8830..   2eff06faf54ad5a3be..   4b8a4ba99b1ebb378b0c..   2/2+2pk
+
+  Go module TestCanonicalKAT cross-check : PASS (go test -run TestCanonicalKAT)
+
+ALL CANONICAL ML-KEM AND OHQC-OML KAT VECTORS AND IMPLICIT-REJECTION INVARIANTS VERIFIED.

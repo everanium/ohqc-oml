@@ -1,0 +1,38 @@
+# python3 analysis/run.py cloak_avalanche
+=== 1. Origami-512 + OrigamiDerive Cloaking Keystream Balance, Chi-Square & Non-Affinity ===
+Suite        OutLen (B)   Samples   Bit Ones Ratio   Byte Chi^2 (df=255)   Adj-Block HD   Non-Affinity HW
+----------   ----------   -------   --------------   -------------------   ------------   ---------------
+OHQC-OML-1         1088        32          0.49943                269.01        49.93%            50.06%
+OHQC-OML-3         1568        32          0.49894                278.66        49.98%            49.92%
+OHQC-OML-5         1568        32          0.49994                274.79        49.98%            50.04%
+  Transcript length-prefix framing collision resistance : 128 / 128 boundary shifts distinct
+
+=== 2. Strict Avalanche Criterion (SAC) Across 1088 B & 1568 B ct_2_cloaked and 32 B COMB ss ===
+Target Surface               Input Perturbed   Flips Tested   Mean Flip Ratio   [Min Flip, Max Flip]
+--------------------------   ---------------   ------------   ---------------   --------------------
+OHQC-OML-1 ct_2 (1088 B)     ss_1 (256b)                256          49.929%    [ 48.61%,  51.32%]
+OHQC-OML-1 ct_2 (1088 B)     pkDigest (256b)            256          49.985%    [ 48.32%,  51.47%]
+OHQC-OML-1 ct_2 (1088 B)     h_1 (256b)                 256          50.080%    [ 48.69%,  51.46%]
+OHQC-OML-1 ct_2 (1088 B)     ct_1 -> h_1                256          50.008%    [ 48.30%,  51.63%]
+OHQC-OML-1 ct_2 (1088 B)     paramID (8b)                64          49.994%    [ 48.79%,  51.07%]
+OHQC-OML-3/5 ct_2 (1568 B)   ss_1 (256b)                256          49.947%    [ 48.80%,  51.17%]
+OHQC-OML-3/5 ct_2 (1568 B)   pkDigest (256b)            256          49.974%    [ 48.86%,  51.28%]
+OHQC-OML-3/5 ct_2 (1568 B)   h_1 (256b)                 256          50.023%    [ 48.68%,  51.35%]
+OHQC-OML-3/5 ct_2 (1568 B)   ct_1 -> h_1                256          49.972%    [ 48.72%,  51.42%]
+OHQC-OML-3/5 ct_2 (1568 B)   paramID (8b)                64          50.013%    [ 48.63%,  50.87%]
+OHQC-OML COMB ss (32 B)      ss_1                       512          49.857%    [ 41.02%,  60.94%]
+OHQC-OML COMB ss (32 B)      ss_2                       512          50.065%    [ 41.41%,  58.20%]
+OHQC-OML COMB ss (32 B)      pkDigest                   512          49.796%    [ 39.06%,  60.16%]
+OHQC-OML COMB ss (32 B)      h_1                        512          49.748%    [ 40.23%,  59.38%]
+OHQC-OML COMB ss (32 B)      h_2                        512          49.747%    [ 40.23%,  60.16%]
+OHQC-OML COMB ss (32 B)      paramID                    128          50.168%    [ 42.19%,  57.03%]
+
+=== 3. Mutual Cross-Suite (paramID in {1, 3, 5}) & Cross-Stage Domain Isolation ===
+Suite Pair                  pkDigest HD   h_1 HD    mask_2 HD (1088B)   h_2 HD    Final ss HD   Collisions
+-------------------------   -----------   -------   -----------------   -------   -----------   ----------
+OHQC-OML-1 vs OHQC-OML-3        49.45%     48.65%             49.94%     50.78%       50.15%       0 / 32
+OHQC-OML-1 vs OHQC-OML-5        50.43%     49.94%             49.86%     50.50%       51.03%       0 / 32
+OHQC-OML-3 vs OHQC-OML-5        49.68%     50.42%             50.08%     50.77%       50.54%       0 / 32
+  Cross-stage CLOAK vs COMB domain separation on identical (seed, ctx) : mean HD = 49.93%
+
+ALL ORIGAMI-512 CLOAKING BALANCE, NON-AFFINITY, SAC, AND DOMAIN ISOLATION CHECKS PASSED.

@@ -1,0 +1,44 @@
+# python3 analysis/run.py mlkem_ntt_bounds
+=== 1. Z_3329[X]/(X^256 + 1) Cyclotomic Splitting, ZETAS/GAMMAS & NTT Isomorphism ===
+  Modulus q = 3329 prime (q - 1 = 256 * 13), ord_q(17) = 256, 17^128 mod q = 3328
+  128-element bit-reversed ZETAS & GAMMAS match FIPS 203 Appendix A : 128 / 128 & 128 / 128
+  Quadratic non-residue irreducibility & prod (X^2 - gamma_i) == X^256 + 1 : 128 / 128 exact
+  Isomorphism InvNTT(NTT(a) o NTT(b)) == a * b mod (X^256 + 1, 3329) : 160 / 160 (100.0%)
+
+=== 2. Exhaustive 16-Bit Signed Seiler Montgomery (qinv = -3327) & Barrett (v = 20159) Verification ===
+  Signed 16-bit Barrett (v = 20159, mulhi16 parity) over 65,536 int16 : exact, range [-1664, 1664]
+  Unsigned 24-bit Barrett (m = 5039) over [0, 22,164,482)       : 100.0% exact mod 3329
+  Exhaustive Seiler fqmul (qinv = -3327) over 65,536 x 258 twiddles : exact, range [-2492, 2494] subset (-q, +q)
+
+=== 3. Exact 7-Layer Forward NTT & Inverse InvNTT int16 Interval Propagation ===
+  [Forward NTT — 0 intermediate Barrett reductions, input [0, 3328]]:
+    Layer 1 (len=128): exact interval [  -1702,    5030] (max |x|/q = 1.51q <= 9.84q)
+    Layer 2 (len= 64): exact interval [  -3417,    6797] (max |x|/q = 2.04q <= 9.84q)
+    Layer 3 (len= 32): exact interval [  -5191,    8478] (max |x|/q = 2.55q <= 9.84q)
+    Layer 4 (len= 16): exact interval [  -6952,   10321] (max |x|/q = 3.10q <= 9.84q)
+    Layer 5 (len=  8): exact interval [  -8837,   12140] (max |x|/q = 3.65q <= 9.84q)
+    Layer 6 (len=  4): exact interval [ -10691,   14022] (max |x|/q = 4.21q <= 9.84q)
+    Layer 7 (len=  2): exact interval [ -12670,   16006] (max |x|/q = 4.81q <= 9.84q)
+  [Inverse InvNTT — lazy signed Barrett after Layer 3 & Layer 6, input [0, 3328] (unreduced control overflows at Layer 4)]:
+    Layer 1 (len=  2): exact interval [  -1739,    6656] (max |x|/q = 2.00q)
+    Layer 2 (len=  4): exact interval [  -3469,   13312] (max |x|/q = 4.00q)
+    Layer 3 (len=  8): exact interval [  -1984,    1984] (max |x|/q = 0.60q) [lazy Barrett on even wings]
+    Layer 4 (len= 16): exact interval [  -3779,    3779] (max |x|/q = 1.14q)
+    Layer 5 (len= 32): exact interval [  -7453,    7453] (max |x|/q = 2.24q)
+    Layer 6 (len= 64): exact interval [  -1994,    1994] (max |x|/q = 0.60q) [lazy Barrett on even wings]
+    Layer 7 (len=128): exact interval [  -3733,    3733] (max |x|/q = 1.12q)
+    Final scale fqmul(*, 1441) : exact interval [  -1743,    1743] subset (-q, +q)
+    End-to-end int16 Seiler NTT + k=4 BaseMulAcc + lazy-Barrett InvNTT parity : 128 / 128 (100.0%)
+
+=== 4. Exhaustive Compress_d / Decompress_d (d in {1, 4, 5, 10, 11}) & < 3329 Canonicality Check ===
+   d   Max |Decompress(Compress(x)) - x|   Theoretical Bound   5039>>24+corr   1290168>>32   1290167>>32 (neg ctrl)
+  --   ---------------------------------   -----------------   -------------   -----------   ----------------------
+   1                                 832                 832    3329 / 3329     3329 / 3329      1 off-by-1 ties
+   4                                 104                 104    3329 / 3329     3329 / 3329      1 off-by-1 ties
+   5                                  52                  52    3329 / 3329     3329 / 3329      1 off-by-1 ties
+  10                                   2                   2    3329 / 3329     3329 / 3329      1 off-by-1 ties
+  11                                   1                   1    3329 / 3329     3329 / 3329      1 off-by-1 ties
+  Constant-time 12-bit ek modulus check ((3328 - c) >> 31) : 3329/3329 accepted (< 3329), 767/767 rejected (>= 3329)
+  ByteEncode_d / ByteDecode_d bit-packing round-trip       : PASS across d in {1, 4, 5, 10, 11, 12}
+
+ALL ML-KEM RING, SEILER MONTGOMERY, BARRETT, NTT INTERVAL, AND COMPRESSION BOUNDS VERIFIED.

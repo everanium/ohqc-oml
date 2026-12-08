@@ -1,0 +1,15 @@
+# Binaries and tests
+*.test
+*.out
+*.prof
+
+# Python
+__pycache__/
+*.py[cod]
+
+# OS
+.DS_Store
+
+# Analysis build products
+analysis/build/
+.venv/
