@@ -97,6 +97,12 @@ CHECKS = {
         "17 s",
         "3 s",
     ),
+    "origami_reduced_round": (
+        "origami_reduced_round.py",
+        "reduced-round Origami-512 SAC/BIC, RX, boomerang, integrals & 16r Tropical DP (G)",
+        "18 s",
+        "6 s",
+    ),
 }
 
 
@@ -153,7 +159,7 @@ def main() -> None:
     ap.add_argument(
         "--quick",
         action="store_true",
-        help="reduced sample counts and search grids for rapid verification (< 15 s)",
+        help="reduced sample counts and search grids for rapid verification (~20 s)",
     )
     ap.add_argument(
         "--record",
