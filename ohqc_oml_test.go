@@ -40,7 +40,7 @@ func sha256Hex(b []byte) string {
 }
 
 func TestVersionAndConstants(t *testing.T) {
-	if Version != "0.1.0" || VersionMajor != 0 || VersionMinor != 1 || VersionPatch != 0 {
+	if Version != "0.1.1" || VersionMajor != 0 || VersionMinor != 1 || VersionPatch != 1 {
 		t.Fatalf("unexpected version %s (%d.%d.%d)", Version, VersionMajor, VersionMinor, VersionPatch)
 	}
 	if SecretKeySeedSize != 96 || SharedSecretSize != 32 {
