@@ -25,6 +25,7 @@ var (
 	domPKBytes  = [14]byte{'O', 'H', 'Q', 'C', '-', 'O', 'M', 'L', '-', 'v', '1', '-', 'P', 'K'}
 	domCT1Bytes = [15]byte{'O', 'H', 'Q', 'C', '-', 'O', 'M', 'L', '-', 'v', '1', '-', 'C', 'T', '1'}
 	domCT2Bytes = [15]byte{'O', 'H', 'Q', 'C', '-', 'O', 'M', 'L', '-', 'v', '1', '-', 'C', 'T', '2'}
+	csprngRead  = rand.Read
 )
 
 // ParamSet identifies an OHQC-OML security category parameter set.
@@ -907,12 +908,11 @@ func (pk *PublicKey1) EncapsDerand(coins *[OHQCOML1CoinsSize]byte) (ct [OHQCOML1
 // Encaps samples fresh random coins from crypto/rand and encapsulates a 32-byte shared secret.
 func (pk *PublicKey1) Encaps() (ct [OHQCOML1CiphertextSize]byte, ss [SharedSecretSize]byte, err error) {
 	var coins [OHQCOML1CoinsSize]byte
-	if _, err = rand.Read(coins[:]); err != nil {
-		Zeroize(coins[:])
+	defer Zeroize(coins[:])
+	if _, err = csprngRead(coins[:]); err != nil {
 		return ct, ss, err
 	}
 	pk.EncapsDerandInto(&ct, &ss, &coins)
-	Zeroize(coins[:])
 	return ct, ss, nil
 }
 
@@ -937,6 +937,10 @@ func ParsePublicKey1(pkBytes []byte) (*PublicKey1, error) {
 	err = mlkemParseEK(pk.tHat[:], pk.aHat[:], &pk.ekHash, pk2Slice, 3, sc)
 	releaseOMLScratch(sc)
 	if err != nil {
+		clear(pk.tHat[:])
+		clear(pk.aHat[:])
+		clear(pk.ekHash[:])
+		runtime.KeepAlive(pk)
 		return nil, ErrInvalidPublicKey
 	}
 
@@ -1084,7 +1088,7 @@ func KeyGenDerand1(seed *[SecretKeySeedSize]byte) (pk [OHQCOML1PublicKeySize]byt
 
 // KeyGen1 generates a fresh OHQC-OML-1 keypair using crypto/rand.
 func KeyGen1() (pk [OHQCOML1PublicKeySize]byte, dkSeed [SecretKeySeedSize]byte, err error) {
-	if _, err = rand.Read(dkSeed[:]); err != nil {
+	if _, err = csprngRead(dkSeed[:]); err != nil {
 		Zeroize(dkSeed[:])
 		return pk, dkSeed, err
 	}
@@ -1189,12 +1193,11 @@ func (pk *PublicKey3) EncapsDerand(coins *[OHQCOML3CoinsSize]byte) (ct [OHQCOML3
 // Encaps samples fresh random coins from crypto/rand and encapsulates a 32-byte shared secret.
 func (pk *PublicKey3) Encaps() (ct [OHQCOML3CiphertextSize]byte, ss [SharedSecretSize]byte, err error) {
 	var coins [OHQCOML3CoinsSize]byte
-	if _, err = rand.Read(coins[:]); err != nil {
-		Zeroize(coins[:])
+	defer Zeroize(coins[:])
+	if _, err = csprngRead(coins[:]); err != nil {
 		return ct, ss, err
 	}
 	pk.EncapsDerandInto(&ct, &ss, &coins)
-	Zeroize(coins[:])
 	return ct, ss, nil
 }
 
@@ -1217,6 +1220,10 @@ func ParsePublicKey3(pkBytes []byte) (*PublicKey3, error) {
 	err = mlkemParseEK(pk.tHat[:], pk.aHat[:], &pk.ekHash, pk2Slice, 4, sc)
 	releaseOMLScratch(sc)
 	if err != nil {
+		clear(pk.tHat[:])
+		clear(pk.aHat[:])
+		clear(pk.ekHash[:])
+		runtime.KeepAlive(pk)
 		return nil, ErrInvalidPublicKey
 	}
 
@@ -1364,7 +1371,7 @@ func KeyGenDerand3(seed *[SecretKeySeedSize]byte) (pk [OHQCOML3PublicKeySize]byt
 
 // KeyGen3 generates a fresh OHQC-OML-3 keypair using crypto/rand.
 func KeyGen3() (pk [OHQCOML3PublicKeySize]byte, dkSeed [SecretKeySeedSize]byte, err error) {
-	if _, err = rand.Read(dkSeed[:]); err != nil {
+	if _, err = csprngRead(dkSeed[:]); err != nil {
 		Zeroize(dkSeed[:])
 		return pk, dkSeed, err
 	}
@@ -1469,12 +1476,11 @@ func (pk *PublicKey5) EncapsDerand(coins *[OHQCOML5CoinsSize]byte) (ct [OHQCOML5
 // Encaps samples fresh random coins from crypto/rand and encapsulates a 32-byte shared secret.
 func (pk *PublicKey5) Encaps() (ct [OHQCOML5CiphertextSize]byte, ss [SharedSecretSize]byte, err error) {
 	var coins [OHQCOML5CoinsSize]byte
-	if _, err = rand.Read(coins[:]); err != nil {
-		Zeroize(coins[:])
+	defer Zeroize(coins[:])
+	if _, err = csprngRead(coins[:]); err != nil {
 		return ct, ss, err
 	}
 	pk.EncapsDerandInto(&ct, &ss, &coins)
-	Zeroize(coins[:])
 	return ct, ss, nil
 }
 
@@ -1497,6 +1503,10 @@ func ParsePublicKey5(pkBytes []byte) (*PublicKey5, error) {
 	err = mlkemParseEK(pk.tHat[:], pk.aHat[:], &pk.ekHash, pk2Slice, 4, sc)
 	releaseOMLScratch(sc)
 	if err != nil {
+		clear(pk.tHat[:])
+		clear(pk.aHat[:])
+		clear(pk.ekHash[:])
+		runtime.KeepAlive(pk)
 		return nil, ErrInvalidPublicKey
 	}
 
@@ -1644,7 +1654,7 @@ func KeyGenDerand5(seed *[SecretKeySeedSize]byte) (pk [OHQCOML5PublicKeySize]byt
 
 // KeyGen5 generates a fresh OHQC-OML-5 keypair using crypto/rand.
 func KeyGen5() (pk [OHQCOML5PublicKeySize]byte, dkSeed [SecretKeySeedSize]byte, err error) {
-	if _, err = rand.Read(dkSeed[:]); err != nil {
+	if _, err = csprngRead(dkSeed[:]); err != nil {
 		Zeroize(dkSeed[:])
 		return pk, dkSeed, err
 	}
@@ -1731,36 +1741,33 @@ func (pk *PublicKey) Encaps() (ct, ss []byte, err error) {
 	switch pk.ps {
 	case OHQCOML1:
 		var coins [OHQCOML1CoinsSize]byte
-		if _, err = rand.Read(coins[:]); err != nil {
-			Zeroize(coins[:])
+		defer Zeroize(coins[:])
+		if _, err = csprngRead(coins[:]); err != nil {
 			return nil, nil, err
 		}
 		ct = make([]byte, OHQCOML1CiphertextSize)
 		ss = make([]byte, SharedSecretSize)
 		pk.pk1.EncapsDerandInto((*[OHQCOML1CiphertextSize]byte)(ct), (*[SharedSecretSize]byte)(ss), &coins)
-		Zeroize(coins[:])
 		return ct, ss, nil
 	case OHQCOML3:
 		var coins [OHQCOML3CoinsSize]byte
-		if _, err = rand.Read(coins[:]); err != nil {
-			Zeroize(coins[:])
+		defer Zeroize(coins[:])
+		if _, err = csprngRead(coins[:]); err != nil {
 			return nil, nil, err
 		}
 		ct = make([]byte, OHQCOML3CiphertextSize)
 		ss = make([]byte, SharedSecretSize)
 		pk.pk3.EncapsDerandInto((*[OHQCOML3CiphertextSize]byte)(ct), (*[SharedSecretSize]byte)(ss), &coins)
-		Zeroize(coins[:])
 		return ct, ss, nil
 	case OHQCOML5:
 		var coins [OHQCOML5CoinsSize]byte
-		if _, err = rand.Read(coins[:]); err != nil {
-			Zeroize(coins[:])
+		defer Zeroize(coins[:])
+		if _, err = csprngRead(coins[:]); err != nil {
 			return nil, nil, err
 		}
 		ct = make([]byte, OHQCOML5CiphertextSize)
 		ss = make([]byte, SharedSecretSize)
 		pk.pk5.EncapsDerandInto((*[OHQCOML5CiphertextSize]byte)(ct), (*[SharedSecretSize]byte)(ss), &coins)
-		Zeroize(coins[:])
 		return ct, ss, nil
 	default:
 		return nil, nil, ErrInvalidParamSet
@@ -1774,25 +1781,34 @@ func (pk *PublicKey) EncapsDerand(coins []byte) (ct, ss []byte, err error) {
 		if len(coins) != OHQCOML1CoinsSize {
 			return nil, nil, ErrInvalidSeedLength
 		}
+		var cArr [OHQCOML1CoinsSize]byte
+		defer Zeroize(cArr[:])
+		copyBytesScalar(cArr[:], coins)
 		ct = make([]byte, OHQCOML1CiphertextSize)
 		ss = make([]byte, SharedSecretSize)
-		pk.pk1.EncapsDerandInto((*[OHQCOML1CiphertextSize]byte)(ct), (*[SharedSecretSize]byte)(ss), (*[OHQCOML1CoinsSize]byte)(coins))
+		pk.pk1.EncapsDerandInto((*[OHQCOML1CiphertextSize]byte)(ct), (*[SharedSecretSize]byte)(ss), &cArr)
 		return ct, ss, nil
 	case OHQCOML3:
 		if len(coins) != OHQCOML3CoinsSize {
 			return nil, nil, ErrInvalidSeedLength
 		}
+		var cArr [OHQCOML3CoinsSize]byte
+		defer Zeroize(cArr[:])
+		copyBytesScalar(cArr[:], coins)
 		ct = make([]byte, OHQCOML3CiphertextSize)
 		ss = make([]byte, SharedSecretSize)
-		pk.pk3.EncapsDerandInto((*[OHQCOML3CiphertextSize]byte)(ct), (*[SharedSecretSize]byte)(ss), (*[OHQCOML3CoinsSize]byte)(coins))
+		pk.pk3.EncapsDerandInto((*[OHQCOML3CiphertextSize]byte)(ct), (*[SharedSecretSize]byte)(ss), &cArr)
 		return ct, ss, nil
 	case OHQCOML5:
 		if len(coins) != OHQCOML5CoinsSize {
 			return nil, nil, ErrInvalidSeedLength
 		}
+		var cArr [OHQCOML5CoinsSize]byte
+		defer Zeroize(cArr[:])
+		copyBytesScalar(cArr[:], coins)
 		ct = make([]byte, OHQCOML5CiphertextSize)
 		ss = make([]byte, SharedSecretSize)
-		pk.pk5.EncapsDerandInto((*[OHQCOML5CiphertextSize]byte)(ct), (*[SharedSecretSize]byte)(ss), (*[OHQCOML5CoinsSize]byte)(coins))
+		pk.pk5.EncapsDerandInto((*[OHQCOML5CiphertextSize]byte)(ct), (*[SharedSecretSize]byte)(ss), &cArr)
 		return ct, ss, nil
 	default:
 		return nil, nil, ErrInvalidParamSet
@@ -1905,14 +1921,17 @@ func ExpandSecretKey(ps ParamSet, dkSeed []byte) (*ExpandedSecretKey, error) {
 	if len(dkSeed) != SecretKeySeedSize {
 		return nil, ErrInvalidSeedLength
 	}
-	seedPtr := (*[SecretKeySeedSize]byte)(dkSeed)
+	var seedArr [SecretKeySeedSize]byte
+	copyBytesScalar(seedArr[:], dkSeed)
+	defer Zeroize(seedArr[:])
+
 	switch ps {
 	case OHQCOML1:
-		return &ExpandedSecretKey{ps: OHQCOML1, sk1: ExpandSecretKey1(seedPtr)}, nil
+		return &ExpandedSecretKey{ps: OHQCOML1, sk1: ExpandSecretKey1(&seedArr)}, nil
 	case OHQCOML3:
-		return &ExpandedSecretKey{ps: OHQCOML3, sk3: ExpandSecretKey3(seedPtr)}, nil
+		return &ExpandedSecretKey{ps: OHQCOML3, sk3: ExpandSecretKey3(&seedArr)}, nil
 	case OHQCOML5:
-		return &ExpandedSecretKey{ps: OHQCOML5, sk5: ExpandSecretKey5(seedPtr)}, nil
+		return &ExpandedSecretKey{ps: OHQCOML5, sk5: ExpandSecretKey5(&seedArr)}, nil
 	default:
 		return nil, ErrInvalidParamSet
 	}
@@ -1925,7 +1944,7 @@ func KeyGen(ps ParamSet) (pk, dkSeed []byte, err error) {
 		return nil, nil, err
 	}
 	dkSeed = make([]byte, SecretKeySeedSize)
-	if _, err = rand.Read(dkSeed); err != nil {
+	if _, err = csprngRead(dkSeed); err != nil {
 		Zeroize(dkSeed)
 		return nil, nil, err
 	}
@@ -1953,15 +1972,15 @@ func KeyGenDerand(ps ParamSet, seed []byte) (pk, dkSeed []byte, err error) {
 	}
 	pk = make([]byte, spec.pkBytes)
 	dkSeed = make([]byte, SecretKeySeedSize)
-	inPtr := (*[SecretKeySeedSize]byte)(seed)
+	copyBytesScalar(dkSeed, seed)
 	outPtr := (*[SecretKeySeedSize]byte)(dkSeed)
 	switch ps {
 	case OHQCOML1:
-		KeyGenDerandInto1((*[OHQCOML1PublicKeySize]byte)(pk), outPtr, inPtr)
+		KeyGenDerandInto1((*[OHQCOML1PublicKeySize]byte)(pk), outPtr, outPtr)
 	case OHQCOML3:
-		KeyGenDerandInto3((*[OHQCOML3PublicKeySize]byte)(pk), outPtr, inPtr)
+		KeyGenDerandInto3((*[OHQCOML3PublicKeySize]byte)(pk), outPtr, outPtr)
 	case OHQCOML5:
-		KeyGenDerandInto5((*[OHQCOML5PublicKeySize]byte)(pk), outPtr, inPtr)
+		KeyGenDerandInto5((*[OHQCOML5PublicKeySize]byte)(pk), outPtr, outPtr)
 	}
 	return pk, dkSeed, nil
 }
@@ -2008,15 +2027,14 @@ func Encaps(ps ParamSet, pk []byte) (ct, ss []byte, err error) {
 		return nil, nil, ErrInvalidPublicKey
 	}
 	var coinsBuf [OHQCOML5CoinsSize]byte
+	defer Zeroize(coinsBuf[:])
 	coins := coinsBuf[:spec.coinsBytes]
-	if _, err = rand.Read(coins); err != nil {
-		Zeroize(coinsBuf[:])
+	if _, err = csprngRead(coins); err != nil {
 		return nil, nil, err
 	}
 	preGrowSoftwareStack([9][8]uint64{})
 	ct, ss, err = encapsRawDerandBody(spec, pk, coins)
 	wipeSoftwareStack([9][8]uint64{})
-	Zeroize(coinsBuf[:])
 	return ct, ss, err
 }
 
@@ -2032,8 +2050,11 @@ func EncapsDerand(ps ParamSet, pk, coins []byte) (ct, ss []byte, err error) {
 	if len(coins) != spec.coinsBytes {
 		return nil, nil, ErrInvalidSeedLength
 	}
+	var coinsBuf [OHQCOML5CoinsSize]byte
+	defer Zeroize(coinsBuf[:])
+	copyBytesScalar(coinsBuf[:spec.coinsBytes], coins)
 	preGrowSoftwareStack([9][8]uint64{})
-	ct, ss, err = encapsRawDerandBody(spec, pk, coins)
+	ct, ss, err = encapsRawDerandBody(spec, pk, coinsBuf[:spec.coinsBytes])
 	wipeSoftwareStack([9][8]uint64{})
 	return ct, ss, err
 }
@@ -2050,16 +2071,19 @@ func DecapsFromSeed(ps ParamSet, dkSeed, ct []byte) (ss []byte, err error) {
 	if len(ct) != spec.ctBytes {
 		return nil, ErrInvalidCiphertext
 	}
+	var seedArr [SecretKeySeedSize]byte
+	copyBytesScalar(seedArr[:], dkSeed)
+	defer Zeroize(seedArr[:])
+
 	ss = make([]byte, SharedSecretSize)
-	seedPtr := (*[SecretKeySeedSize]byte)(dkSeed)
 	ssPtr := (*[SharedSecretSize]byte)(ss)
 	switch ps {
 	case OHQCOML1:
-		err = DecapsFromSeedInto1(ssPtr, seedPtr, ct)
+		err = DecapsFromSeedInto1(ssPtr, &seedArr, ct)
 	case OHQCOML3:
-		err = DecapsFromSeedInto3(ssPtr, seedPtr, ct)
+		err = DecapsFromSeedInto3(ssPtr, &seedArr, ct)
 	case OHQCOML5:
-		err = DecapsFromSeedInto5(ssPtr, seedPtr, ct)
+		err = DecapsFromSeedInto5(ssPtr, &seedArr, ct)
 	}
 	if err != nil {
 		Zeroize(ss)
@@ -2099,19 +2123,22 @@ func SelfTest() error {
 		0x3a, 0x5c, 0x00, 0x8e, 0xf4, 0xe8, 0x19, 0x92,
 		0x1d, 0xb4, 0x20, 0x7c, 0xc5, 0x84, 0xb8, 0x8e,
 	}
+	var mlSSEnc, mlSSDec [MLKEMSharedSecretSize]byte
 	defer func() {
 		Zeroize(mlSeed[:])
 		Zeroize(mlMsg[:])
+		Zeroize(mlSSEnc[:])
+		Zeroize(mlSSDec[:])
 	}()
 
 	mlEK := MLKEM768KeyGenDerand(&mlSeed)
-	mlCT, mlSSEnc, err := MLKEM768EncapsDerand(mlEK[:], &mlMsg)
-	defer Zeroize(mlSSEnc[:])
+	var mlCT [MLKEM768CiphertextSize]byte
+	var err error
+	mlCT, mlSSEnc, err = MLKEM768EncapsDerand(mlEK[:], &mlMsg)
 	if err != nil || mlSSEnc != wantMLSS {
 		return errors.New("ohqcoml: SelfTest ML-KEM-768 EncapsDerand KAT mismatch")
 	}
-	mlSSDec, err := MLKEM768DecapsSeed(&mlSeed, mlCT[:])
-	defer Zeroize(mlSSDec[:])
+	mlSSDec, err = MLKEM768DecapsSeed(&mlSeed, mlCT[:])
 	if err != nil || mlSSDec != wantMLSS {
 		return errors.New("ohqcoml: SelfTest ML-KEM-768 DecapsSeed KAT mismatch")
 	}

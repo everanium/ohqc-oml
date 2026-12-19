@@ -29,20 +29,20 @@ Companion C99 + Assembly + PQClean + SUPERCOP reference library: **[`everanium/o
 | :--- | :---: | :---: | :---: | :--- | :--- |
 | `TierAuto` | `TierID` | `0` | (auto-select) | `"auto"` | Selects the highest supported hardware tier at initialization |
 | `TierPureGo` | `TierID` | `1` | `"purego"` | `"purego"`, `"purec"`, `"scalar"`, `"gpr"` | Portable constant-time 64-bit software implementation (all architectures) |
-| `TierPCLMUL` | `TierID` | `2` | `"pclmul"` | `"pclmul"`, `"sse41"` | `x86-64` `SSE4.1 + PCLMULQDQ` (128-bit XMM) |
-| `TierAVX2` | `TierID` | `3` | `"avx2"` | `"avx2"`, `"vex"`, `"vpclmulavx2"` | `x86-64` `AVX + AVX2 + BMI1 + SSE4.1 + PCLMULQDQ` + OS XSAVE YMM |
-| `TierAVX512` | `TierID` | `4` | `"avx512"` | `"avx512"` | `x86-64` `AVX-512F + AVX-512BW + AVX-512DQ + AVX-512VL + VPCLMULQDQ + GFNI` + OS XSAVE ZMM |
-| `TierARM64` | `TierID` | `5` | `"arm64"` | `"arm64"`, `"neon"`, `"pmull"`, `"sve"`, `"sve2"` | `ARM64` `NEON (ASIMD) + PMULL (FEAT_PMULL)` |
+| `TierPCLMUL` | `TierID` | `2` | `"pclmul"` | `"pclmul"`, `"sse41"` | x86-64 SSE4.1 + PCLMULQDQ (128-bit XMM) |
+| `TierAVX2` | `TierID` | `3` | `"avx2"` | `"avx2"`, `"vex"`, `"vpclmulavx2"` | x86-64 AVX + AVX2 + BMI1 + SSE4.1 + PCLMULQDQ + OS XSAVE YMM |
+| `TierAVX512` | `TierID` | `4` | `"avx512"` | `"avx512"` | x86-64 AVX-512F + AVX-512BW + AVX-512DQ + AVX-512VL + VPCLMULQDQ + GFNI + OS XSAVE ZMM |
+| `TierARM64` | `TierID` | `5` | `"arm64"` | `"arm64"`, `"neon"`, `"pmull"`, `"sve"`, `"sve2"` | ARM64 NEON (ASIMD) + PMULL (FEAT_PMULL) |
 | `TierARMCrypto` | `TierID` | `5` | `"arm64"` | — | Alias for `TierARM64` |
 
 #### 1.2 Version and KEM Byte-Size Constants (`constants.go`)
 
 | Constant | Value | Description |
 | :--- | :---: | :--- |
-| `Version` | `"0.1.1"` | Semantic version string of `ohqc-oml` |
+| `Version` | `"0.1.2"` | Semantic version string of `ohqc-oml` |
 | `VersionMajor` | `0` | Major version number |
 | `VersionMinor` | `1` | Minor version number |
-| `VersionPatch` | `1` | Patch version number |
+| `VersionPatch` | `2` | Patch version number |
 | `SecretKeySeedSize` | `96` | 768-bit composite secret key seed size (`dk_1 [32] \|\| d [32] \|\| z [32]`) in bytes across all parameter sets |
 | `SharedSecretSize` | `32` | 256-bit KEM shared secret size (`ss`) in bytes across all parameter sets |
 | `OHQCOML1PublicKeySize` | `3425` | Serialized public key size for `OHQC-OML-1` (`pk_1 [2241] \|\| pk_2 [1184]`) |
@@ -185,11 +185,11 @@ Exported deterministic helpers implementing the final August 2024 NIST FIPS 203 
 
 ### 7. Zeroization & Stack Hygiene Guarantees
 
-1. **Zero-Allocation Value-Struct FIPS 202 Sponges:** All internal `SHA3-256`, `SHA3-512`, `SHAKE128`, and `SHAKE256` calls run on stack-allocated value structs scrubbed via `clear` + `runtime.KeepAlive`, avoiding external `sha3` heap-escape copies.
-2. **Pooled Scratch Arenas (`0 allocs/op` Hot Paths):** `omlScratchPool` reuses polynomial, matrix, ciphertext, mask, and combiner buffers across calls and zeroes the entire arena struct prior to `sync.Pool.Put`.
-3. **Pre-Grown Sibling Stack-Frame & GPR Scrubbing:** Every top-level composite KEM and standalone `ML-KEM` entrypoint brackets its `//go:noinline` body helper with `preGrowSoftwareStack` (forcing fresh goroutines to grow their stacks before computing secret intermediates) and `wipeSoftwareStack` (scrubbing callee stack frames, argument-register spill slots, and architectural scratch registers on the same stack allocation without mid-wipe splits).
+1. **Zero-Allocation Value-Struct FIPS 202 Sponges:** All internal SHA3-256, SHA3-512, SHAKE128, and SHAKE256 calls run on stack-allocated value structs scrubbed via `clear` + `runtime.KeepAlive`, avoiding external `sha3` heap-escape copies.
+2. **Pooled Scratch Arenas (0 allocs/op Hot Paths):** `omlScratchPool` reuses polynomial, matrix, ciphertext, mask, and combiner buffers across calls and zeroes the active arena prior to `sync.Pool.Put`.
+3. **Pre-Grown Sibling Stack-Frame & Tier-Aware SIMD/GPR Scrubbing:** Every top-level composite KEM and standalone ML-KEM entrypoint brackets its `//go:noinline` body helper with `preGrowSoftwareStack` (forcing fresh goroutines to grow their stacks before computing secret intermediates) and `wipeSoftwareStack` (scrubbing callee stack frames, argument-register spill slots, full-width active-tier SIMD/opmask registers, and architectural scratch registers on the same stack allocation without mid-wipe splits).
 4. **Concurrency-Safe `Close()`:** `ExpandedSecretKey{1,3,5}.Close()` acquires an exclusive write lock, closes the inner `*ohqc.ExpandedSecretKey{1,3,5}`, zeroes `sHat` and `z` in place, and marks the handle closed.
-5. **Canary-Verified Residue & Stack-Stability Tests:** `TestFreshGoroutineStackNoSplitDuringWipe` verifies `spBefore == spAfter` on fresh goroutines across all top-level KEM entrypoints, and `TestFusedKernelsLeaveNoSecretInFrame` (`ohqc_oml_zeroize*_test.go`) verifies full-width SIMD (`X0..X15`, `Y0..Y15`, `Z0..Z31`, `V0..V31`), GPR, and stack canary controls across all execution tiers and individual assembly kernels.
+5. **Canary-Verified Residue & Stack-Stability Tests:** `TestFreshGoroutineStackNoSplitDuringWipe` verifies `spBefore == spAfter` on fresh goroutines across all top-level KEM entrypoints, and `TestFusedKernelsLeaveNoSecretInFrame` (`ohqc_oml_zeroize*_test.go`) verifies full-width `[288]uint64` SIMD (`X0..X15`, `Y0..Y15`, `Z0..Z31`, `V0..V31`), GPR, and stack canary controls (including `NegativeControl_YMMUpper` and `NegativeControl_ZMM27`) across all execution tiers and individual assembly kernels.
 
 ---
 

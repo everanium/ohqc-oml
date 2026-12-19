@@ -307,6 +307,8 @@ func TestFusedKernelsLeaveNoSecretInFrame(t *testing.T) {
 		}
 	})
 
+	testOMLArchAsmNegativeControls(t, res)
+
 	origTier := Tier()
 	defer func() { _ = SetTier(origTier) }()
 

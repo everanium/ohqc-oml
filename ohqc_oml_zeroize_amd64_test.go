@@ -10,24 +10,24 @@ import (
 )
 
 //go:noescape
-func dumpSIMDRegs(dst *[272]uint64, simdMode uint8)
+func dumpSIMDRegs(dst *[288]uint64, simdMode uint8)
 
 //go:noescape
 func dirtySIMDRegForTest(masked uint64)
 
 //go:noescape
-func dirtyHighYMMRegForTest(masked uint64)
+func dirtyYMMUpperForTest(masked uint64)
 
 //go:noescape
-func dirtyHighZMMRegForTest(masked uint64)
+func dirtyZMM27ForTest(masked uint64)
 
 const (
 	hasSIMDRegProbe    = true
 	omlResidueGap      = 1 << 10
 	omlResiduePad      = 2 << 10
-	omlResidueWindow   = 16 << 10
+	omlResidueWindow   = 32 << 10
 	omlResidueSentinel = uint64(0x5A5A5A5A5A5A5A5A)
-	omlSIMDWords       = 272 // 32 * 512-bit ZMM (256 uint64s) + 16 scratch GPR slots
+	omlSIMDWords       = 288
 	omlStackWords      = omlResidueWindow / 8
 	omlTotalWords      = omlStackWords + omlSIMDWords
 )
@@ -92,32 +92,61 @@ func captureOMLFrameAndRegResidue(call func(), dst *[omlTotalWords]uint64) int {
 	return written
 }
 
+func testOMLArchAsmNegativeControls(t *testing.T, res *[omlTotalWords]uint64) {
+	origTier := Tier()
+	defer func() { _ = SetTier(origTier) }()
+
+	t.Run("NegativeControl_YMMUpper", func(t *testing.T) {
+		if !hasAVX2 {
+			t.Skip("host CPU lacks AVX2")
+		}
+		if err := SetTier("avx2"); err != nil {
+			t.Fatalf("SetTier(avx2): %v", err)
+		}
+		const mask = uint64(0x5555555555555555)
+		const secret = uint64(0xD15EA5ED2468ACE1)
+		masked := secret ^ mask
+		written := captureOMLFrameAndRegResidue(func() {
+			dirtyYMMUpperForTest(masked)
+		}, res)
+		if written == 0 {
+			t.Fatal("NegativeControl_YMMUpper: no stack words were written inside the probe window")
+		}
+		if _, _, inStack := scanForOMLWordsInStack(res, []uint64{secret}); inStack {
+			t.Fatal("NegativeControl_YMMUpper: sentinel unexpectedly appeared in stack window instead of Y11[255:128]")
+		}
+		if _, _, found := scanForOMLWordsInRegs(res, []uint64{secret}); !found {
+			t.Fatal("NegativeControl_YMMUpper: sentinel planted ONLY in Y11[255:128] was not detected by dumpVEX")
+		}
+	})
+
+	t.Run("NegativeControl_ZMM27", func(t *testing.T) {
+		if !hasAVX512 {
+			t.Skip("host CPU lacks AVX-512")
+		}
+		if err := SetTier("avx512"); err != nil {
+			t.Fatalf("SetTier(avx512): %v", err)
+		}
+		const mask = uint64(0x5555555555555555)
+		const secret = uint64(0xFA11DEAD97531BDF)
+		masked := secret ^ mask
+		written := captureOMLFrameAndRegResidue(func() {
+			dirtyZMM27ForTest(masked)
+		}, res)
+		if written == 0 {
+			t.Fatal("NegativeControl_ZMM27: no stack words were written inside the probe window")
+		}
+		if _, _, inStack := scanForOMLWordsInStack(res, []uint64{secret}); inStack {
+			t.Fatal("NegativeControl_ZMM27: sentinel unexpectedly appeared in stack window instead of Z27[511:128]")
+		}
+		if _, _, found := scanForOMLWordsInRegs(res, []uint64{secret}); !found {
+			t.Fatal("NegativeControl_ZMM27: sentinel planted ONLY in Z27[511:128] was not detected by dumpEVEX")
+		}
+	})
+}
+
 func testOMLArchAsmKernels(t *testing.T, tier string, res *[omlTotalWords]uint64) {
 	t.Helper()
-
-	const mask = uint64(0x5555555555555555)
-	if tier == "avx2" || tier == "avx512" {
-		const hiYMMCanary = uint64(0xD15EA5ED2468ACE1)
-		if written := captureOMLFrameAndRegResidue(func() {
-			dirtyHighYMMRegForTest(hiYMMCanary ^ mask)
-		}, res); written == 0 {
-			t.Fatalf("[%s] high-YMM negative control missed stack window", tier)
-		}
-		if _, _, found := scanForOMLWordsInRegs(res, []uint64{hiYMMCanary}); !found {
-			t.Fatalf("[%s] high-YMM negative control failed: upper 128-bit lane of Y11 not captured by dumpSIMDRegs", tier)
-		}
-	}
-	if tier == "avx512" {
-		const hiZMMCanary = uint64(0xFA11DEAD97531BDF)
-		if written := captureOMLFrameAndRegResidue(func() {
-			dirtyHighZMMRegForTest(hiZMMCanary ^ mask)
-		}, res); written == 0 {
-			t.Fatalf("[%s] high-ZMM negative control missed stack window", tier)
-		}
-		if _, _, found := scanForOMLWordsInRegs(res, []uint64{hiZMMCanary}); !found {
-			t.Fatalf("[%s] high-ZMM negative control failed: upper 256-bit lane of Z27 not captured by dumpSIMDRegs", tier)
-		}
-	}
 
 	probeKernel := func(name string, fn func(), targets []uint64) {
 		t.Helper()

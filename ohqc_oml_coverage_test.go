@@ -2,6 +2,7 @@ package ohqcoml
 
 import (
 	"bytes"
+	"io"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -325,5 +326,84 @@ func TestPublicAPIWrappersAndEdgeCases(t *testing.T) {
 		if err != nil || !bytes.Equal(ssDecP, ssP) {
 			t.Fatalf("DecapsFromSeed(%v) roundtrip mismatch: %v", ps, err)
 		}
+	}
+}
+
+type partialFailReader struct{}
+
+func (partialFailReader) Read(p []byte) (int, error) {
+	half := len(p) / 2
+	for i := 0; i < half; i++ {
+		p[i] = byte(0xA5 ^ i)
+	}
+	return half, io.ErrUnexpectedEOF
+}
+
+func TestRandFailureZeroizesPartialBuffers(t *testing.T) {
+	var seed [SecretKeySeedSize]byte
+	for i := range seed {
+		seed[i] = byte(0x19 + i*3)
+	}
+	pk1Raw, _ := KeyGenDerand1(&seed)
+	pk3Raw, _ := KeyGenDerand3(&seed)
+	pk5Raw, _ := KeyGenDerand5(&seed)
+
+	pub1, err := ParsePublicKey1(pk1Raw[:])
+	if err != nil {
+		t.Fatalf("ParsePublicKey1: %v", err)
+	}
+	pub3, err := ParsePublicKey3(pk3Raw[:])
+	if err != nil {
+		t.Fatalf("ParsePublicKey3: %v", err)
+	}
+	pub5, err := ParsePublicKey5(pk5Raw[:])
+	if err != nil {
+		t.Fatalf("ParsePublicKey5: %v", err)
+	}
+	polyPub1, _ := ParsePublicKey(OHQCOML1, pk1Raw[:])
+	polyPub3, _ := ParsePublicKey(OHQCOML3, pk3Raw[:])
+	polyPub5, _ := ParsePublicKey(OHQCOML5, pk5Raw[:])
+
+	origRead := csprngRead
+	csprngRead = (partialFailReader{}).Read
+	defer func() { csprngRead = origRead }()
+
+	if pk, dk, err := KeyGen1(); err == nil || dk != ([SecretKeySeedSize]byte{}) || pk != ([OHQCOML1PublicKeySize]byte{}) {
+		t.Fatalf("KeyGen1 expected zeroed outputs on CSPRNG error, got err=%v", err)
+	}
+	if pk, dk, err := KeyGen3(); err == nil || dk != ([SecretKeySeedSize]byte{}) || pk != ([OHQCOML3PublicKeySize]byte{}) {
+		t.Fatalf("KeyGen3 expected zeroed outputs on CSPRNG error, got err=%v", err)
+	}
+	if pk, dk, err := KeyGen5(); err == nil || dk != ([SecretKeySeedSize]byte{}) || pk != ([OHQCOML5PublicKeySize]byte{}) {
+		t.Fatalf("KeyGen5 expected zeroed outputs on CSPRNG error, got err=%v", err)
+	}
+	for _, ps := range []ParamSet{OHQCOML1, OHQCOML3, OHQCOML5} {
+		if pk, dk, err := KeyGen(ps); err == nil || pk != nil || dk != nil {
+			t.Fatalf("KeyGen(%v) expected nil outputs on CSPRNG error, got err=%v", ps, err)
+		}
+	}
+
+	if ct, ss, err := pub1.Encaps(); err == nil || ss != ([SharedSecretSize]byte{}) || ct != ([OHQCOML1CiphertextSize]byte{}) {
+		t.Fatalf("PublicKey1.Encaps expected zeroed outputs on CSPRNG error, got err=%v", err)
+	}
+	if ct, ss, err := pub3.Encaps(); err == nil || ss != ([SharedSecretSize]byte{}) || ct != ([OHQCOML3CiphertextSize]byte{}) {
+		t.Fatalf("PublicKey3.Encaps expected zeroed outputs on CSPRNG error, got err=%v", err)
+	}
+	if ct, ss, err := pub5.Encaps(); err == nil || ss != ([SharedSecretSize]byte{}) || ct != ([OHQCOML5CiphertextSize]byte{}) {
+		t.Fatalf("PublicKey5.Encaps expected zeroed outputs on CSPRNG error, got err=%v", err)
+	}
+	for _, pub := range []*PublicKey{polyPub1, polyPub3, polyPub5} {
+		if ct, ss, err := pub.Encaps(); err == nil || ct != nil || ss != nil {
+			t.Fatalf("PublicKey(%v).Encaps expected nil outputs on CSPRNG error, got err=%v", pub.ParamSet(), err)
+		}
+	}
+	if ct, ss, err := Encaps(OHQCOML1, pk1Raw[:]); err == nil || ct != nil || ss != nil {
+		t.Fatalf("Encaps(OHQCOML1) expected nil outputs on CSPRNG error, got err=%v", err)
+	}
+	if ct, ss, err := Encaps(OHQCOML3, pk3Raw[:]); err == nil || ct != nil || ss != nil {
+		t.Fatalf("Encaps(OHQCOML3) expected nil outputs on CSPRNG error, got err=%v", err)
+	}
+	if ct, ss, err := Encaps(OHQCOML5, pk5Raw[:]); err == nil || ct != nil || ss != nil {
+		t.Fatalf("Encaps(OHQCOML5) expected nil outputs on CSPRNG error, got err=%v", err)
 	}
 }

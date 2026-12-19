@@ -13,9 +13,9 @@ const (
 	hasSIMDRegProbe    = false
 	omlResidueGap      = 1 << 10
 	omlResiduePad      = 2 << 10
-	omlResidueWindow   = 16 << 10
+	omlResidueWindow   = 32 << 10
 	omlResidueSentinel = uint64(0x5A5A5A5A5A5A5A5A)
-	omlSIMDWords       = 272
+	omlSIMDWords       = 288
 	omlStackWords      = omlResidueWindow / 8
 	omlTotalWords      = omlStackWords + omlSIMDWords
 )
@@ -73,6 +73,11 @@ func captureOMLFrameAndRegResidue(call func(), dst *[omlTotalWords]uint64) int {
 		}
 	}
 	return written
+}
+
+func testOMLArchAsmNegativeControls(t *testing.T, res *[omlTotalWords]uint64) {
+	_ = t
+	_ = res
 }
 
 func testOMLArchAsmKernels(t *testing.T, tier string, res *[omlTotalWords]uint64) {
