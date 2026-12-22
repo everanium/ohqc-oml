@@ -1,10 +1,10 @@
 package ohqcoml
 
 const (
-	Version      = "0.1.2"
+	Version      = "0.1.3"
 	VersionMajor = 0
 	VersionMinor = 1
-	VersionPatch = 2
+	VersionPatch = 3
 
 	// Common OHQC-OML KEM byte sizes
 	SecretKeySeedSize = 96

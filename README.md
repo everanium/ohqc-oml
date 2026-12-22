@@ -18,7 +18,7 @@ Built on **[everanium/ohqc](https://github.com/everanium/ohqc)**. Companion C + 
 
 `ohqcoml` interlocks two algebraically independent post-quantum KEM families without sharing rings, error distributions, or decoding pipelines:
 
-- **Primary Code-Based Backbone (OHQC-1, OHQC-3, OHQC-5)**: Quasi-cyclic binary syndrome decoding over primitive prime degrees n (ord_n(2) = n - 1) with concatenated Reed-Solomon + duplicated RM(1,7) codes, Origami-AONT wide-block pre-conditioning, dual blinded FO ciphertext verification, and Model 2 decryption failure rates 2^-127.9 (OHQC-1), 2^-196.4 (OHQC-3), and 2^-257.0 (OHQC-5).
+- **Primary Code-Based Backbone (OHQC-1, OHQC-3, OHQC-5)**: Quasi-cyclic binary syndrome decoding over primitive prime degrees n (ord_n(2) = n - 1) with concatenated Reed-Solomon + duplicated RM(1,7) codes, division-free 192-bit fixed-point Robert Floyd support sampling with hybrid constant-time Step 3 word scatter (9/10-stage `512`/`1024`-slot coalesced monotone Nassimi-Sahni butterfly routing on `purego` and `arm64` NEON; 100% register-resident `ZMM`/`YMM`/`XMM` word accumulators on `x86-64` SIMD tiers), Origami-AONT wide-block pre-conditioning, dual blinded FO ciphertext verification, and Model 2 decryption failure rates 2^-127.9 (OHQC-1), 2^-196.4 (OHQC-3), and 2^-257.0 (OHQC-5).
 - **Cloaked Lattice Rung (NIST FIPS 203 ML-KEM-768 & ML-KEM-1024)**: Self-contained, division-free, constant-time implementation of the final August 2024 NIST FIPS 203 standard (`G(d || byte(k))`, `SampleNTT(SHAKE128(rho || j || i))`, 7-layer NTT / InvNTT over Z_3329[X]/(X^256 + 1), constant-time `Compress_d` / `Decompress_d`, and implicit rejection `J(z || ct)`), bit-identical to Go `crypto/mlkem`.
 - **Transcript-Bound Origami-512 Cloaking & Split-PRF Combiner**:
   - `pkDigest = SHAKE256("OHQC-OML-v1-PK" || byte(paramID) || pk_1 || pk_2)[0:32]`
@@ -83,11 +83,11 @@ At package initialization, `ohqcoml` probes CPU capabilities (`cpu_amd64.go`, `c
 
 | Tier | Architectures | Required ISA Extensions | Accelerated Hot Paths |
 | :--- | :--- | :--- | :--- |
-| **`avx512`** | Intel Ice Lake+, AMD Zen 4+ | AVX-512F/BW/DQ/VL + VPCLMULQDQ + GFNI | 512-bit ZMM `BaseMulAcc`, `Encode12`, `Decode12Check`, and XOR; 16-lane YMM Z_3329 NTT / InvNTT; 4-way ZMM SHAKE128x4 / SHAKE256x4 & `VPTERNLOGQ` Keccak-f[1600]; plus AVX-512 VPCLMULQDQ + GFNI + 8-way Origami-512 OHQC backbone |
-| **`avx2`** | Intel Haswell+, AMD Zen 1+ | AVX + AVX2 + BMI1 + SSE4.1 + PCLMULQDQ | 16-lane YMM Shoup & Barrett NTT / InvNTT / `BaseMulAcc`, `Encode12`, `Decode12Check`, and XOR; 4-way YMM Keccak-f[1600]x4 (`SampleNTTx4` & fused `PRFCBD2x4`); BMI1 Keccak-f[1600]; plus AVX2 OHQC backbone |
-| **`pclmul`** | Intel Westmere+, AMD Bulldozer+ | SSE4.1 + PCLMULQDQ | 8-lane XMM Z_3329 polynomial kernels, 2-way XMM / 64-bit Keccak-f[1600], XMM XOR, plus SSE4.1 + PCLMULQDQ OHQC backbone |
-| **`arm64`** | Apple Silicon, AWS Graviton, ARMv8-A+ | NEON (ASIMD) + PMULL (FEAT_PMULL) | 8-lane NEON `SQRDMULH` / `SQDMULH` Shoup & Barrett NTT / InvNTT / `BaseMulAcc`, register-resident NEON 1-way / 2-way Keccak-f[1600] (`SampleNTTx2` / `PRFCBD2x2`), NEON `Encode12` / `Decode12Check` / XOR, plus NEON + PMULL OHQC backbone |
-| **`purego`** | All architectures (`386`, `s390x`, `riscv64`, `wasm`, ...) | Portable 64-bit Go | Division-free constant-time 64-bit Z_3329 modular reduction, NTT / InvNTT / `BaseMulAcc`, `Compress_d`, Keccak-f[1600], and portable OHQC backbone |
+| **`avx512`** | Intel Ice Lake+, AMD Zen 4+ | AVX-512F/BW/DQ/VL + VPCLMULQDQ + GFNI | 512-bit ZMM `BaseMulAcc`, `Encode12`, `Decode12Check`, and XOR; 16-lane YMM Z_3329 NTT / InvNTT; 4-way ZMM SHAKE128x4 / SHAKE256x4 & `VPTERNLOGQ` Keccak-f[1600]; plus AVX-512 VPCLMULQDQ + GFNI + 16-word register-resident ZMM scatter + 8-way Origami-512 OHQC backbone |
+| **`avx2`** | Intel Haswell+, AMD Zen 1+ | AVX + AVX2 + BMI1 + SSE4.1 + PCLMULQDQ | 16-lane YMM Shoup & Barrett NTT / InvNTT / `BaseMulAcc`, `Encode12`, `Decode12Check`, and XOR; 4-way YMM Keccak-f[1600]x4 (`SampleNTTx4` & fused `PRFCBD2x4`); BMI1 Keccak-f[1600]; plus AVX2 (8-word register-resident YMM scatter) OHQC backbone |
+| **`pclmul`** | Intel Westmere+, AMD Bulldozer+ | SSE4.1 + PCLMULQDQ | 8-lane XMM Z_3329 polynomial kernels, 2-way XMM / 64-bit Keccak-f[1600], XMM XOR, plus SSE4.1 + PCLMULQDQ (4-word register-resident XMM scatter) OHQC backbone |
+| **`arm64`** | Apple Silicon, AWS Graviton, ARMv8-A+ | NEON (ASIMD) + PMULL (FEAT_PMULL) | 8-lane NEON `SQRDMULH` / `SQDMULH` Shoup & Barrett NTT / InvNTT / `BaseMulAcc`, register-resident NEON 1-way / 2-way Keccak-f[1600] (`SampleNTTx2` / `PRFCBD2x2`), NEON `Encode12` / `Decode12Check` / XOR, plus NEON + PMULL (9/10-stage coalesced monotone butterfly scatter) OHQC backbone |
+| **`purego`** | All architectures (`386`, `s390x`, `riscv64`, `wasm`, ...) | Portable 64-bit Go | Division-free constant-time 64-bit Z_3329 modular reduction, NTT / InvNTT / `BaseMulAcc`, `Compress_d`, Keccak-f[1600], and portable OHQC backbone (9/10-stage coalesced monotone butterfly scatter) |
 
 > **Register and stack zeroization:** Hardware assembly routines run as `NOSPLIT` leaves that scrub any local spill slots, all touched SIMD vector registers (`PXOR` / `VPXOR` / `VPXORD`, executing `VZEROUPPER` strictly after vector register zeroing on x86-64; `VEOR` on ARM64), and scratch general-purpose registers before `RET`. Top-level KEM and standalone ML-KEM entrypoints bracket `//go:noinline` body functions with `preGrowSoftwareStack` (ensuring fresh goroutine stacks grow once prior to computing secret intermediates) and `wipeSoftwareStack` (`spBefore == spAfter`), while `omlScratchPool` zeroes active arenas prior to `sync.Pool.Put`. Verified by `TestFreshGoroutineStackNoSplitDuringWipe` and `TestFusedKernelsLeaveNoSecretInFrame` (`ohqc_oml_zeroize*_test.go`).
 
@@ -101,21 +101,21 @@ Single-goroutine latency in microseconds (µs/op; 0 allocs/op across `KeyGenDera
 
 | Operation | `purego` (µs) | `pclmul` (µs) | `avx2` (µs) | `avx512` (µs) | Speedup (`avx512` vs `purego`) |
 | :--- | ---: | ---: | ---: | ---: | :---: |
-| **OHQC-OML-1 KeyGen** | 504.0 | 132.9 | 74.7 | **51.1** | 9.9x |
-| **OHQC-OML-1 Encaps (`PublicKey1`)** | 980.3 | 279.8 | 184.5 | **134.2** | 7.3x |
-| **OHQC-OML-1 Encaps (raw pk bytes)** | 1,074.9 | 358.0 | 234.4 | **166.8** | 6.4x |
-| **OHQC-OML-1 Decaps (`ExpandedSecretKey1`)** | 1,653.2 | 488.9 | 327.7 | **248.6** | 6.7x |
-| **OHQC-OML-1 DecapsFromSeed** | 2,197.2 | 652.1 | 427.2 | **320.1** | 6.9x |
-| **OHQC-OML-3 KeyGen** | 1,266.7 | 251.3 | 142.9 | **97.6** | 13.0x |
-| **OHQC-OML-3 Encaps (`PublicKey3`)** | 2,516.2 | 531.1 | 358.3 | **263.9** | 9.5x |
-| **OHQC-OML-3 Encaps (raw pk bytes)** | 2,705.0 | 663.5 | 442.5 | **328.0** | 8.2x |
-| **OHQC-OML-3 Decaps (`ExpandedSecretKey3`)** | 4,045.5 | 936.7 | 647.3 | **492.2** | 8.2x |
-| **OHQC-OML-3 DecapsFromSeed** | 5,389.9 | 1,236.9 | 833.4 | **640.8** | 8.4x |
-| **OHQC-OML-5 KeyGen** | 2,642.2 | 419.4 | 249.6 | **168.4** | 15.7x |
-| **OHQC-OML-5 Encaps (`PublicKey5`)** | 5,306.5 | 887.0 | 615.1 | **444.1** | 11.9x |
-| **OHQC-OML-5 Encaps (raw pk bytes)** | 5,495.7 | 1,078.6 | 738.2 | **531.8** | 10.3x |
-| **OHQC-OML-5 Decaps (`ExpandedSecretKey5`)** | 8,468.0 | 1,597.7 | 1,106.2 | **824.0** | 10.3x |
-| **OHQC-OML-5 DecapsFromSeed** | 11,226.1 | 2,070.1 | 1,417.6 | **1,043.9** | 10.8x |
+| **OHQC-OML-1 KeyGen** | 506.0 | 132.9 | 74.7 | **51.3** | 9.9x |
+| **OHQC-OML-1 Encaps (`PublicKey1`)** | 974.5 | 282.2 | 186.6 | **134.9** | 7.2x |
+| **OHQC-OML-1 Encaps (raw pk bytes)** | 1,058.7 | 351.2 | 231.2 | **168.0** | 6.3x |
+| **OHQC-OML-1 Decaps (`ExpandedSecretKey1`)** | 1,643.4 | 496.2 | 327.8 | **247.2** | 6.6x |
+| **OHQC-OML-1 DecapsFromSeed** | 2,168.4 | 653.4 | 434.0 | **320.4** | 6.8x |
+| **OHQC-OML-3 KeyGen** | 1,256.8 | 251.9 | 143.5 | **97.3** | 12.9x |
+| **OHQC-OML-3 Encaps (`PublicKey3`)** | 2,473.1 | 529.6 | 360.1 | **262.5** | 9.4x |
+| **OHQC-OML-3 Encaps (raw pk bytes)** | 2,609.3 | 663.7 | 444.3 | **318.0** | 8.2x |
+| **OHQC-OML-3 Decaps (`ExpandedSecretKey3`)** | 3,985.2 | 954.5 | 649.8 | **483.0** | 8.3x |
+| **OHQC-OML-3 DecapsFromSeed** | 5,301.4 | 1,236.4 | 839.6 | **612.4** | 8.7x |
+| **OHQC-OML-5 KeyGen** | 2,540.5 | 419.7 | 248.6 | **167.2** | 15.2x |
+| **OHQC-OML-5 Encaps (`PublicKey5`)** | 5,101.2 | 882.7 | 616.7 | **438.1** | 11.6x |
+| **OHQC-OML-5 Encaps (raw pk bytes)** | 5,336.0 | 1,088.7 | 740.0 | **520.6** | 10.2x |
+| **OHQC-OML-5 Decaps (`ExpandedSecretKey5`)** | 8,293.4 | 1,593.5 | 1,106.1 | **809.1** | 10.3x |
+| **OHQC-OML-5 DecapsFromSeed** | 10,967.1 | 2,079.8 | 1,417.6 | **1,026.2** | 10.7x |
 
 ### 2. AWS Graviton4 Neoverse-V2 (c8g.4xlarge, linux/arm64)
 
@@ -123,21 +123,21 @@ Single-goroutine latency in microseconds (µs/op; 0 allocs/op across `KeyGenDera
 
 | Operation | `purego` (µs) | `arm64` NEON + PMULL (µs) | Speedup (`arm64` vs `purego`) |
 | :--- | ---: | ---: | :---: |
-| **OHQC-OML-1 KeyGen** | 525.0 | **127.6** | 4.1x |
-| **OHQC-OML-1 Encaps (`PublicKey1`)** | 1,016.2 | **284.4** | 3.6x |
-| **OHQC-OML-1 Encaps (raw pk bytes)** | 1,087.2 | **347.6** | 3.1x |
-| **OHQC-OML-1 Decaps (`ExpandedSecretKey1`)** | 1,687.6 | **476.8** | 3.5x |
-| **OHQC-OML-1 DecapsFromSeed** | 2,236.7 | **638.5** | 3.5x |
-| **OHQC-OML-3 KeyGen** | 1,361.2 | **245.0** | 5.6x |
-| **OHQC-OML-3 Encaps (`PublicKey3`)** | 2,670.5 | **527.8** | 5.1x |
-| **OHQC-OML-3 Encaps (raw pk bytes)** | 2,800.8 | **665.2** | 4.2x |
-| **OHQC-OML-3 Decaps (`ExpandedSecretKey3`)** | 4,242.5 | **921.3** | 4.6x |
-| **OHQC-OML-3 DecapsFromSeed** | 5,649.5 | **1,276.5** | 4.4x |
-| **OHQC-OML-5 KeyGen** | 2,882.1 | **415.8** | 6.9x |
-| **OHQC-OML-5 Encaps (`PublicKey5`)** | 5,726.2 | **903.0** | 6.3x |
-| **OHQC-OML-5 Encaps (raw pk bytes)** | 5,916.4 | **1,138.4** | 5.2x |
-| **OHQC-OML-5 Decaps (`ExpandedSecretKey5`)** | 9,099.1 | **1,655.9** | 5.5x |
-| **OHQC-OML-5 DecapsFromSeed** | 12,039.4 | **2,086.9** | 5.8x |
+| **OHQC-OML-1 KeyGen** | 515.0 | **125.5** | 4.1x |
+| **OHQC-OML-1 Encaps (`PublicKey1`)** | 999.4 | **280.7** | 3.6x |
+| **OHQC-OML-1 Encaps (raw pk bytes)** | 1,069.5 | **343.9** | 3.1x |
+| **OHQC-OML-1 Decaps (`ExpandedSecretKey1`)** | 1,668.2 | **472.9** | 3.5x |
+| **OHQC-OML-1 DecapsFromSeed** | 2,207.3 | **632.5** | 3.5x |
+| **OHQC-OML-3 KeyGen** | 1,314.9 | **231.6** | 5.7x |
+| **OHQC-OML-3 Encaps (`PublicKey3`)** | 2,592.6 | **504.2** | 5.1x |
+| **OHQC-OML-3 Encaps (raw pk bytes)** | 2,723.7 | **642.3** | 4.2x |
+| **OHQC-OML-3 Decaps (`ExpandedSecretKey3`)** | 4,163.0 | **898.5** | 4.6x |
+| **OHQC-OML-3 DecapsFromSeed** | 5,522.4 | **1,241.8** | 4.4x |
+| **OHQC-OML-5 KeyGen** | 2,761.3 | **376.1** | 7.3x |
+| **OHQC-OML-5 Encaps (`PublicKey5`)** | 5,513.3 | **834.4** | 6.6x |
+| **OHQC-OML-5 Encaps (raw pk bytes)** | 5,711.5 | **1,071.3** | 5.3x |
+| **OHQC-OML-5 Decaps (`ExpandedSecretKey5`)** | 8,884.7 | **1,587.4** | 5.6x |
+| **OHQC-OML-5 DecapsFromSeed** | 11,709.5 | **1,977.3** | 5.9x |
 
 ---
 
