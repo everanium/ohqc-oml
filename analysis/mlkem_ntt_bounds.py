@@ -5,7 +5,7 @@ Verification for NIST FIPS 203 ML-KEM-{768,1024} over Z_3329[X]/(X^256 + 1).
 Exhaustively verifies:
   1. Quotient ring R_q = Z_3329[X]/(X^256 + 1) structure: primality of q = 3329,
      primitive 256-th root zeta = 17 (17^128 == -1 mod 3329), all 128 bit-reversed
-     ZETAS and GAMMAS entries, factorization X^256 + 1 == prod_{i=0}^{127} (X^2 - GAMMAS[i])
+     ZETAS and GAMMAS entries, factorization X^256 + 1 == prod_(i=0..127) (X^2 - GAMMAS[i])
      into 128 irreducible quadratics over F_3329, and ring isomorphism
      InvNTT(MultiplyNTTs(NTT(a), NTT(b))) == a * b mod (X^256 + 1, 3329).
   2. Exhaustive 16-bit signed Barrett reduction (v = 20159) over all 65,536 int16
@@ -172,7 +172,7 @@ def check_ring_and_isomorphism(rng: random.Random, quick: bool) -> None:
     qnr_count = sum(1 for g in SPEC_GAMMAS if pow(g, (Q - 1) // 2, Q) == Q - 1)
     assert qnr_count == 128 and len(set(SPEC_GAMMAS)) == 128
 
-    # Multiply prod_{i=0}^{127} (X^2 - GAMMAS[i]) over F_3329[X] and verify exact identity X^256 + 1
+    # Multiply prod_(i=0..127) (X^2 - GAMMAS[i]) over F_3329[X] and verify exact identity X^256 + 1
     poly = [1]
     for g in SPEC_GAMMAS:
         nxt = [0] * (len(poly) + 2)

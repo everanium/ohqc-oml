@@ -5,7 +5,7 @@ Single-Ring Inversion Collapse Verification for OHQC-OML.
 Evaluates and verifies:
   1. Exact Bai-Galbraith Kannan lattice uSVP uniqueness sample count m_uSVP vs
      dense-ternary uniqueness m_dense across single-equation LWE-with-spikes
-     constructions, proving < 1.0 bit of row-puncturing work against a general
+     constructions, proving < 1.2 bits of row-puncturing work against a general
      uSVP oracle alongside the square/rectangular (m = alpha * n_p) column-vs-row
      hypergeometric saddle point.
   2. The omega-cancellation No-Go theorem between decryption spike-hit BER and
@@ -13,7 +13,7 @@ Evaluates and verifies:
      exhaustive discrete grid sweep across all decodable (n, q, omega, t) up to
      n = 200,000, confirming B_puncture_uSVP < 5.0 bits universally.
   3. Exact algebraic and decryption-BER failure proofs for single-ring inversions
-     over GF(2)[X]/(X^n - 1), Z_q[X]/(X^n - 1), and Z_{2q}[X]/(X^n - 1) (CRT
+     over GF(2)[X]/(X^n - 1), Z_q[X]/(X^n - 1), and Z_(2q)[X]/(X^n - 1) (CRT
      shared-secret OR-vulnerability) as well as 68x payload-nesting bloat,
      contrasted against OHQC-OML's zero-overhead Origami-512 cloaked dual-strand
      architecture.
@@ -82,9 +82,9 @@ def check_usvp_and_saddle(quick: bool) -> None:
     print("=== 1. General uSVP Row-Puncturing Collapse vs Square-Oracle (m = alpha * n_p) Saddle Point ===")
     single_ring_profiles = [
         ("Single-Ring-Compact (q=521)", 11549, 521, 75, 56),
-        ("Single-Ring-Cat1    (q=521)", 17669, 521, 67, 67),
-        ("Single-Ring-Cat3    (q=521)", 35851, 521, 101, 101),
-        ("Single-Ring-Cat5    (q=521)", 57637, 521, 132, 132),
+        ("Single-Ring-Cat1    (q=521)", 17669, 521, 73, 73),
+        ("Single-Ring-Cat3    (q=521)", 35851, 521, 109, 109),
+        ("Single-Ring-Cat5    (q=521)", 57637, 521, 141, 141),
     ]
     print("Profile                        n      omega   t     H(s) b   m_uSVP   uSVP Punc (NoD/DOOM)   m_dense   Dense Punc (NoD/DOOM)")
     print("---------------------------  ------   -----  ---   -------   ------   --------------------   -------   ---------------------")
@@ -94,7 +94,7 @@ def check_usvp_and_saddle(quick: bool) -> None:
         c_usvp_d = max(0.0, c_usvp - math.log2(n))
         c_dense = puncturing_cost_bits(n, t, m_dense)
         c_dense_d = max(0.0, c_dense - math.log2(n))
-        assert c_usvp < 1.0 and c_usvp_d == 0.0
+        assert c_usvp < 1.2 and c_usvp_d == 0.0
         print(
             f"{name:27s}  {n:6d}   {w:5d}  {t:3d}   {h_s:7.1f}   {m_usvp:6d}   "
             f"{c_usvp:7.2f} / {c_usvp_d:5.2f} b      {m_dense:7d}   {c_dense:7.2f} / {c_dense_d:5.2f} b"
@@ -144,21 +144,21 @@ def check_usvp_and_saddle(quick: bool) -> None:
 def check_omega_cancellation_nogo(quick: bool) -> None:
     print("\n=== 2. Theorem 1 Verification: Single-Equation omega-Cancellation No-Go Bound (< 5.0 Bits up to n = 200,000) ===")
     print("  Asymptotic scaling: B_puncture_uSVP ~ (Lambda_max / (2 * ln 2)) * log2(2*e*n / omega) / log2(q / (sqrt(2*pi*e)*sigma_e))")
-    print("  Decodability & security domain: omega >= 67 (>= 128b key entropy), dense margin (q/4)/sqrt(2*omega+1) >= 4.5, Lambda_max = 1.60")
+    print("  Decodability & security domain: omega >= 73 (>= 128b key entropy), dense margin (q/4)/sqrt(2*omega+1) >= 4.5, Lambda_max = 1.60")
     print("       n       q   omega   t_max (lam=1.6)   Spike BER   m_uSVP   Exact uSVP Punc (NoD / DOOM)   Asymptotic Scaling")
     print("  ------   -----   -----   ---------------   ---------   ------   ----------------------------   ------------------")
 
     table_configs = [
         (11549, 521, 75),
-        (17669, 521, 67),
+        (17669, 521, 73),
         (17669, 521, 200),
-        (35851, 521, 101),
-        (57637, 521, 132),
+        (35851, 521, 109),
+        (57637, 521, 141),
         (57637, 1031, 400),
-        (100003, 521, 67),
+        (100003, 521, 73),
         (100003, 521, 250),
         (199999, 257, 100),
-        (199999, 521, 150),
+        (199999, 521, 152),
     ]
     lam_max = 1.60
     max_observed_bits = 0.0
@@ -187,7 +187,7 @@ def check_omega_cancellation_nogo(quick: bool) -> None:
         11549, 17669, 25013, 35851, 57637, 80021, 100003, 130003, 160001, 199999
     ]
     q_grid = [257, 521, 1031, 2053, 3329]
-    w_grid = [75, 101, 132, 150, 200, 250, 400]
+    w_grid = [73, 75, 109, 141, 152, 200, 250, 400]
     swept = 0
     for n in n_grid:
         for q in q_grid:
@@ -209,10 +209,10 @@ def check_omega_cancellation_nogo(quick: bool) -> None:
 
 
 def check_single_ring_inversions() -> None:
-    print("\n=== 3. Single-Ring Inversion Collapse (GF(2) / Z_q / Z_{2q}) vs OHQC-OML Dual-Strand Cloaked Architecture ===")
+    print("\n=== 3. Single-Ring Inversion Collapse (GF(2) / Z_q / Z_(2q)) vs OHQC-OML Dual-Strand Cloaked Architecture ===")
 
     # Attempt A: GF(2)[X]/(X^17669 - 1) + projected lattice noise pi_2(e_lat)
-    n_ohqc, w_ohqc, wr_ohqc = 17669, 67, 76
+    n_ohqc, w_ohqc, wr_ohqc = 17669, 73, 76
     # Verify metric coincidence ||z||_2^2 == w_H(z) on {0, 1}
     assert all((b * b) == b for b in (0, 1))
     print("  [Attempt A] GF(2)[X]/(X^17669 - 1) Backbone + Projected Binary Lattice Noise pi_2(e_lat):")
@@ -232,20 +232,20 @@ def check_single_ring_inversions() -> None:
 
     # Attempt B: Z_q[X]/(X^17669 - 1) with sparse lattice spikes
     print("  [Attempt B] Z_521[X]/(X^17669 - 1) Sparse Secret + Sparse Lattice Spikes (b = x + A*y + e_lat_sparse mod 521):")
-    for t_sp in (56, 76, 132):
+    for t_sp in (56, 76, 141):
         w_merged = w_ohqc + t_sp
         zero_coords = n_ohqc - w_merged
         zero_pct = 100.0 * zero_coords / n_ohqc
-        assert zero_pct > 98.8
+        assert zero_pct > 98.7
         print(
             f"    t = {t_sp:3d} spikes -> x_tilde = x + e_lat_sparse has weight <= {w_merged:3d}, leaving {zero_coords:5d}/{n_ohqc} "
             f"({zero_pct:.2f}%) exact zero-noise rows (pure F_q-QCSD => 0 lattice bits if ISD breaks)"
         )
 
-    # Attempt C: Z_{2q} CRT shared-secret OR-collapse and Direct Payload Nesting 68x bloat
+    # Attempt C: Z_(2q) CRT shared-secret OR-collapse and Direct Payload Nesting 68x bloat
     q_odd = 521
     assert math.gcd(2, q_odd) == 1
-    # Verify explicit CRT isomorphism Z_{2q} <-> GF(2) x Z_q on all elements 0 .. 2*q - 1
+    # Verify explicit CRT isomorphism Z_(2q) <-> GF(2) x Z_q on all elements 0 .. 2*q - 1
     seen_pairs = {(z & 1, z % q_odd) for z in range(2 * q_odd)}
     assert len(seen_pairs) == 2 * q_odd
     w_isd_broken, w_lwe_intact = 0.0, 184.3
@@ -260,7 +260,7 @@ def check_single_ring_inversions() -> None:
     bloat_factor = (2 * nested_v_bytes + 16) / 4433.0
     assert nested_n_bits == 1_201_152 and bloat_factor > 67.0
 
-    print(f"  [Attempt C] CRT Z_{{2*{q_odd}}} Shared Secret y: bijection onto GF(2) x Z_{q_odd} verified ({len(seen_pairs)}/{2 * q_odd} residues);")
+    print(f"  [Attempt C] CRT Z_(2*{q_odd}) Shared Secret y: bijection onto GF(2) x Z_{q_odd} verified ({len(seen_pairs)}/{2 * q_odd} residues);")
     print(f"    shared y yields OR-security min(W_ISD, W_LWE) = {or_sec:.1f}b under either break vs OHQC-OML AND-survival = {and_sec:.1f}b")
     print(f"  [Nesting]   Direct ECC nesting of {mlkem768_ct} B ML-KEM-768 ct in rate-1/138 OHQC-1 requires n >= {nested_n_bits:,} bits ({bloat_factor:.1f}x ct bloat)")
     print("  [OHQC-OML]  Origami-512 DEM cloaking ct_2_cloaked = ct_2 ^ OrigamiDerive(ss_1, paramID || pkDigest || h_1):")

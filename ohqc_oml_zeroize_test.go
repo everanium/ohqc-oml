@@ -316,7 +316,7 @@ func TestFusedKernelsLeaveNoSecretInFrame(t *testing.T) {
 	kat0 := embeddedOMLKATs[0]
 	seedBytes := mustHex(t, kat0.seedHex)
 	coinsBytes := mustHex(t, kat0.coinsHex)
-	ss1Kat := mustHex(t, "9ae023b15f34c07d11deb9d1f77a62e9f2048773a02b90d9348817ceec9bbff8")
+	ss1Kat := mustHex(t, "1d140eb8bb64305af56af3c4303bdbcdaacb2da7e99433e3550eec092bd066d9")
 	ss2Kat := mustHex(t, "ac66375aa3f3640b4569af9288d367d8ef77574ea3b6029bb62a05825ae5d831")
 	ssKat := mustHex(t, kat0.ssHex)
 

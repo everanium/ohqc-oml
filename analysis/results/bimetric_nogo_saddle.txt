@@ -3,9 +3,9 @@
 Profile                        n      omega   t     H(s) b   m_uSVP   uSVP Punc (NoD/DOOM)   m_dense   Dense Punc (NoD/DOOM)
 ---------------------------  ------   -----  ---   -------   ------   --------------------   -------   ---------------------
 Single-Ring-Compact (q=521)   11549      75   56     723.4      127      0.90 /  0.00 b         2731     21.86 /  8.36 b
-Single-Ring-Cat1    (q=521)   17669      67   67     698.0      129      0.71 /  0.00 b         4178     26.13 / 12.03 b
-Single-Ring-Cat3    (q=521)   35851     101  101    1097.5      209      0.85 /  0.00 b         8477     39.37 / 24.24 b
-Single-Ring-Cat5    (q=521)   57637     132  132    1475.1      287      0.95 /  0.00 b        13629     51.45 / 35.63 b
+Single-Ring-Cat1    (q=521)   17669      73   73     751.8      138      0.83 /  0.00 b         4178     28.48 / 14.37 b
+Single-Ring-Cat3    (q=521)   35851     109  109    1172.7      221      0.97 /  0.00 b         8477     42.50 / 27.37 b
+Single-Ring-Cat5    (q=521)   57637     141  141    1562.5      301      1.07 /  0.00 b        13629     54.96 / 39.14 b
 
   Column-vs-Row Saddle Point Optimization for Restricted Rectangular Oracle (m = ceil(alpha * n_p), n=11549, omega=75, t=56):
   Ratio alpha     Optimal n_p*   Clean Rows m*   Col-Keep Cost   Row-Clean Cost   Total (NoD)   Total (DOOM)
@@ -17,33 +17,33 @@ Single-Ring-Cat5    (q=521)   57637     132  132    1475.1      287      0.95 / 
 
 === 2. Theorem 1 Verification: Single-Equation omega-Cancellation No-Go Bound (< 5.0 Bits up to n = 200,000) ===
   Asymptotic scaling: B_puncture_uSVP ~ (Lambda_max / (2 * ln 2)) * log2(2*e*n / omega) / log2(q / (sqrt(2*pi*e)*sigma_e))
-  Decodability & security domain: omega >= 67 (>= 128b key entropy), dense margin (q/4)/sqrt(2*omega+1) >= 4.5, Lambda_max = 1.60
+  Decodability & security domain: omega >= 73 (>= 128b key entropy), dense margin (q/4)/sqrt(2*omega+1) >= 4.5, Lambda_max = 1.60
        n       q   omega   t_max (lam=1.6)   Spike BER   m_uSVP   Exact uSVP Punc (NoD / DOOM)   Asymptotic Scaling
   ------   -----   -----   ---------------   ---------   ------   ----------------------------   ------------------
    11549     521      75               122      39.94%      127          1.96 /   0.00 b                1.61 b
-   17669     521      67               209      39.97%      129          2.22 /   0.00 b                1.73 b
+   17669     521      73               192      39.97%      138          2.18 /   0.00 b                1.71 b
    17669     521     200                70      39.82%      294          1.70 /   0.00 b                1.47 b
-   35851     521     101               282      39.94%      209          2.39 /   0.00 b                1.81 b
-   57637     521     132               347      39.91%      287          2.51 /   0.00 b                1.85 b
+   35851     521     109               261      39.91%      221          2.34 /   0.00 b                1.79 b
+   57637     521     141               325      39.91%      301          2.46 /   0.00 b                1.84 b
    57637    1031     400               115      39.90%      566          1.64 /   0.00 b                1.39 b
-  100003     521      67              1185      40.00%      198          3.41 /   0.00 b                2.15 b
+  100003     521      73              1088      39.99%      211          3.33 /   0.00 b                2.13 b
   100003     521     250               319      39.91%      531          2.45 /   0.00 b                1.83 b
   199999     257     100              1592      39.97%      417          4.81 /   0.00 b                2.60 b
-  199999     521     150              1063      39.95%      429          3.30 /   0.00 b                2.12 b
-  Grid sweep across 290 feasible decodable (n, q, omega, t_max) tuples up to n = 199,999:
+  199999     521     152              1049      39.94%      433          3.29 /   0.00 b                2.12 b
+  Grid sweep across 320 feasible decodable (n, q, omega, t_max) tuples up to n = 199,999:
     Maximum uSVP row-puncturing work factor = 4.81 bits (< 5.00 bits ceiling; 0.00 bits under DOOM) [PASS]
 
-=== 3. Single-Ring Inversion Collapse (GF(2) / Z_q / Z_{2q}) vs OHQC-OML Dual-Strand Cloaked Architecture ===
+=== 3. Single-Ring Inversion Collapse (GF(2) / Z_q / Z_(2q)) vs OHQC-OML Dual-Strand Cloaked Architecture ===
   [Attempt A] GF(2)[X]/(X^17669 - 1) Backbone + Projected Binary Lattice Noise pi_2(e_lat):
     Dense LWR / CBD_2 parity mod 2 (p=0.5000) -> eff_w(x') = 8834.5, Decryption BER = 50.00% (> 38% => DFR = 1.0)
-    Thresholded tail |z| >= 2      (p=0.1250) -> eff_w(x') = 2258.9, Decryption BER = 50.00% (> 38% => DFR = 1.0)
-    Ultra-thresholded tail         (p=0.0200) -> eff_w(x') =  417.7, Decryption BER = 49.30% (> 38% => DFR = 1.0)
-    Sparse 76-bit projected spikes (p=0.0043) -> eff_w(x') =  142.4, Decryption BER = 41.90% (> 38% => DFR = 1.0)
+    Thresholded tail |z| >= 2      (p=0.1250) -> eff_w(x') = 2263.4, Decryption BER = 50.00% (> 38% => DFR = 1.0)
+    Ultra-thresholded tail         (p=0.0200) -> eff_w(x') =  423.5, Decryption BER = 49.37% (> 38% => DFR = 1.0)
+    Sparse 76-bit projected spikes (p=0.0043) -> eff_w(x') =  148.4, Decryption BER = 42.70% (> 38% => DFR = 1.0)
   [Attempt B] Z_521[X]/(X^17669 - 1) Sparse Secret + Sparse Lattice Spikes (b = x + A*y + e_lat_sparse mod 521):
-    t =  56 spikes -> x_tilde = x + e_lat_sparse has weight <= 123, leaving 17546/17669 (99.30%) exact zero-noise rows (pure F_q-QCSD => 0 lattice bits if ISD breaks)
-    t =  76 spikes -> x_tilde = x + e_lat_sparse has weight <= 143, leaving 17526/17669 (99.19%) exact zero-noise rows (pure F_q-QCSD => 0 lattice bits if ISD breaks)
-    t = 132 spikes -> x_tilde = x + e_lat_sparse has weight <= 199, leaving 17470/17669 (98.87%) exact zero-noise rows (pure F_q-QCSD => 0 lattice bits if ISD breaks)
-  [Attempt C] CRT Z_{2*521} Shared Secret y: bijection onto GF(2) x Z_521 verified (1042/1042 residues);
+    t =  56 spikes -> x_tilde = x + e_lat_sparse has weight <= 129, leaving 17540/17669 (99.27%) exact zero-noise rows (pure F_q-QCSD => 0 lattice bits if ISD breaks)
+    t =  76 spikes -> x_tilde = x + e_lat_sparse has weight <= 149, leaving 17520/17669 (99.16%) exact zero-noise rows (pure F_q-QCSD => 0 lattice bits if ISD breaks)
+    t = 141 spikes -> x_tilde = x + e_lat_sparse has weight <= 214, leaving 17455/17669 (98.79%) exact zero-noise rows (pure F_q-QCSD => 0 lattice bits if ISD breaks)
+  [Attempt C] CRT Z_(2*521) Shared Secret y: bijection onto GF(2) x Z_521 verified (1042/1042 residues);
     shared y yields OR-security min(W_ISD, W_LWE) = 0.0b under either break vs OHQC-OML AND-survival = 184.3b
   [Nesting]   Direct ECC nesting of 1088 B ML-KEM-768 ct in rate-1/138 OHQC-1 requires n >= 1,201,152 bits (67.7x ct bloat)
   [OHQC-OML]  Origami-512 DEM cloaking ct_2_cloaked = ct_2 ^ OrigamiDerive(ss_1, paramID || pkDigest || h_1):

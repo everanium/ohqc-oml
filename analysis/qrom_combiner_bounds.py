@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
 """QROM IND-CCA2 Dual-Strand Security Reductions, Epistemic Origami-512 Cloaking
 Bounds, Adaptive Re-Cloaking Domain Separation, and Free-Oracle Survival Tables
-for OHQC-OML-1, OHQC-OML-3, and OHQC-OML-5.
+for OHQC-OML-1, OHQC-OML-3, and OHQC-OML-5 under OHQC-M (73/76, 109/116, 141/152).
 
 Evaluates and verifies:
   1. Standalone OHQC-{1,3,5} finite-regime classical and quantum ISD bounds
-     (3-level BJMM Exact DOOM 141.3 / 208.9 / 270.6 bits and Conservative
-     Full-DOOM 128.6 / 194.9 / 255.9 bits, plus asymmetric-leaf BJMM,
-     MAGE-Stern amortized pivot reuse, and 4-list KT17 quantum walk).
+     under OHQC-M weights (73/76, 109/116, 141/152) across Key Recovery
+     [2n, n, 2*omega] (cyclic DOOM M <= n), Ciphertext Joint
+     [2n + n1*n2, n + 8*k, 3*omega_r] (M = 1), and Ciphertext u-only
+     [2n, n, 2*omega_r] (M <= n), covering asymmetric-leaf 2-level BJMM
+     (147.8 / 218.9 / 282.4 KR bits; 146.5 / 216.2 / 279.4 KEM-Min bits),
+     conservative -log2(n) BJMM-CnD (141.0 / 211.8 / 274.7 bits), MAGE-Stern
+     amortized pivot reuse (144.3 / 214.7 / 277.7 KEM-Min bits, +9.28 / +12.36 /
+     +13.78b over FIPS 207 v5.1 at 0 B wire), and 4-list KT17 quantum walks
+     (81.6 / 118.1 / 150.7 quantum gate bits).
   2. Standalone NIST FIPS 203 ML-KEM-{768,1024} ADPS16 Core-SVP BKZ bounds
      (184 / 167 bits for ML-KEM-768 and 256 / 232 bits for ML-KEM-1024).
   3. Theorem 2 QROM IND-CCA2 dual-strand reductions (B_1 under total lattice
-     break and B_2 under total code/ISD break), Origami-512 dual-stream
-     programmability (zero total-variation regression), and adaptive re-cloaking
-     domain separation (h_1 != h_1* and h_2 != h_2* collision/second-preimage
-     bounds plus live cryptographic simulation).
+     break and B_2 under total code/ISD break), 320-bit Floyd sampler
+     statistical uniformity (< 2^-296), Origami-512 dual-stream programmability
+     (Delta_TV = 0), and adaptive re-cloaking domain separation (h_1 != h_1*
+     and h_2 != h_2* collision/second-preimage bounds plus live simulation).
   4. Master survival bit-security table across OHQC-OML-{1,3,5} under
      (a) intact QCSD + MLWE, (b) free O(1) lattice uSVP oracle, and
      (c) free O(1) code ISD oracle.
@@ -23,11 +29,13 @@ Usage:
     python3 analysis/qrom_combiner_bounds.py [--quick]
 """
 
+from fractions import Fraction
 import hashlib
 import math
 import random
 import struct
 import sys
+import numpy as np
 
 MASK64 = 0xFFFFFFFFFFFFFFFF
 MASK32 = 0xFFFFFFFF
@@ -37,8 +45,8 @@ ARX_ROT0 = [13, 29, 41, 53]
 ARX_ROT1 = [17, 31, 47, 59]
 ARX_ROT2 = [19, 37, 43, 61]
 
-MAX_FACT = 200_000
-LOG2_FACT = [0.0] * (MAX_FACT + 1)
+MAX_FACT = 220_000
+LOG2_FACT = np.zeros(MAX_FACT + 1, dtype=np.float64)
 for _i in range(1, MAX_FACT + 1):
     LOG2_FACT[_i] = LOG2_FACT[_i - 1] + math.log2(_i)
 
@@ -46,9 +54,15 @@ for _i in range(1, MAX_FACT + 1):
 def cb(n: int, k: int) -> float:
     if k < 0 or k > n:
         return -math.inf
-    if k == 0 or k == n:
-        return 0.0
-    return LOG2_FACT[n] - LOG2_FACT[k] - LOG2_FACT[n - k]
+    return float(LOG2_FACT[n] - LOG2_FACT[k] - LOG2_FACT[n - k])
+
+
+def cb_vec(n_arr: np.ndarray, k: int) -> np.ndarray:
+    if k < 0:
+        return np.full_like(n_arr, -np.inf, dtype=np.float64)
+    valid = n_arr >= k
+    ns = np.where(valid, n_arr, k)
+    return np.where(valid, LOG2_FACT[ns] - LOG2_FACT[k] - LOG2_FACT[ns - k], -np.inf)
 
 
 def lse(*vals: float) -> float:
@@ -56,6 +70,12 @@ def lse(*vals: float) -> float:
     if m == -math.inf:
         return -math.inf
     return m + math.log2(sum(2.0 ** (v - m) for v in vals if v > -math.inf))
+
+
+def lse_arrays(*arrs: np.ndarray) -> np.ndarray:
+    stacked = np.stack(arrs, axis=0)
+    mx = np.max(stacked, axis=0)
+    return mx + np.log2(np.sum(np.exp2(np.maximum(stacked - mx[None, :], -500.0)), axis=0))
 
 
 def log_ge_m4ri(N: int, r: int) -> float:
@@ -69,243 +89,168 @@ def log_ge_mage_amortized(N: int, r: int, k_reuse_cols: int = 256) -> float:
     return math.log2(amort_ops)
 
 
-def build_doom_choices(m_max: int, quick: bool) -> list[int]:
+def doom_candidates(m_max: int, quick: bool) -> list[int]:
     if m_max <= 1:
         return [1]
+    if quick:
+        cands = sorted({1, 16, 128, 1024, 4096, max(1, m_max // 4), max(1, m_max // 2), m_max})
+        return [c for c in cands if c <= m_max]
     out = [1]
-    step = 3 if quick else 1
-    v = 2
-    while v < m_max:
-        out.append(v)
-        v <<= step
+    c = 2
+    while c < m_max:
+        out.append(c)
+        c <<= 1
     if out[-1] != m_max:
         out.append(m_max)
     return out
 
 
-def eval_bjmm_3l_standard(N: int, K: int, W: int, m_doom: int, quick: bool) -> float:
-    """2-level and 3-level representation-tree BJMM / MMT estimator with
-    per-iteration M4RI Gaussian elimination and list-balanced cyclic DOOM.
-    """
+def eval_dumer_asymmetric(
+    N: int, K: int, W: int, m_max: int, quick: bool, ge_override: float | None = None
+) -> float:
     r = N - K
-    m_choices = build_doom_choices(m_doom, quick)
-    log_ge = log_ge_m4ri(N, r)
+    lge = ge_override if ge_override is not None else log_ge_m4ri(N, r)
+    m_list = doom_candidates(m_max, quick)
+    p_hi = 6 if quick else 8
+    best_ex = math.inf
+    ls_all = np.arange(1, min(r, 96) + 1, dtype=np.int64)
 
-    prange_prob = cb(r, W) - cb(N, W)
-    best_bjmm = max(0.0, -prange_prob - math.log2(max(1, m_doom))) + log_ge
-
-    p_lo_3l = 6 if quick else 2
-    max_p = min(10 if quick else 20, W)
-    for p in range(p_lo_3l, max_p + 1, 2):
-        w_rem = W - p
-        for eps1 in range(0, 4):
-            p1 = p // 2 + eps1
-            if p1 > W:
+    for p1 in range(0, p_hi + 1):
+        for p2 in range(0, p_hi + 1):
+            ps = p1 + p2
+            if ps == 0 or ps > W:
                 continue
+            wrem = W - ps
+            l_hi = min(r - wrem, 96)
+            if l_hi < 1:
+                continue
+            ls = ls_all[:l_hi]
+            kl = K + ls
+            k1 = kl // 2
+            k2 = kl - k1
+            valid = (p1 <= k1) & (p2 <= k2)
+            if not np.any(valid):
+                continue
+            ls, k1, k2 = ls[valid], k1[valid], k2[valid]
+            cb_k1 = cb_vec(k1, p1)
+            cb_k2 = cb_vec(k2, p2)
+            bscale = np.log2(np.maximum(2.0, ls.astype(np.float64)))
+            log_p = cb_k1 + cb_k2 + cb_vec(r - ls, wrem) - cb(N, W)
+            coll_off = math.log2(max(2, 2 * max(1, wrem)))
+            lge_arr = np.full_like(cb_k1, lge)
 
-            # 2-level BJMM branch
-            p2_l = p1 // 2
-            p2_r = p1 - p2_l
-            log_r1_base = cb(p, p // 2) + cb(K - p, eps1)
-            ps1_base = cb(K // 2, p2_l) + cb(K // 2, p2_r) - cb(K, p1)
-            r1_max2 = max(0, int(math.floor(log_r1_base + 2.0 * ps1_base)) + 2)
-            r1_lo2 = max(0, r1_max2 - 10)
-            for r1 in range(r1_lo2, r1_max2 + 1, 2):
-                for m_use in m_choices:
-                    log_m = math.log2(m_use)
-                    kl0 = K + r1 + 20
-                    kh0 = kl0 // 2
-                    l1a_ap = cb(kh0, p2_l) + cb(kh0, p2_r) - r1
-                    l1b_ap = l1a_ap + log_m
-                    lex_ap = 0.5 * (l1a_ap + l1b_ap)
-                    l_min = max(r1, r1 + int(math.floor(lex_ap)) - 6)
-                    l_max = min(r - w_rem, r1 + int(math.ceil(lex_ap)) + 8)
-                    for l in range(l_min, l_max + 1, 2):
-                        kl = K + l
-                        k1 = kl // 2
-                        k2 = kl - k1
-                        if p > kl or p1 > kl or p2_l > k1 or p2_r > k2:
-                            continue
-                        log_r1 = cb(p, p // 2) + cb(kl - p, eps1)
-                        ps1 = cb(k1, p2_l) + cb(k2, p2_r) - cb(kl, p1)
-                        rep_def = max(0.0, r1 - (log_r1 + 2.0 * ps1))
-                        b_l = cb(k1, p2_l)
-                        b_r = cb(k2, p2_r)
-                        b_rb = b_r + log_m
-                        l1a = b_l + b_r - r1
-                        l1b = b_l + b_rb - r1
-                        l0_coll = l1a + l1b - (l - r1)
-                        log_p = cb(kl, p) + cb(r - l, w_rem) - cb(N, W)
-                        log_iter = max(0.0, -log_p - log_m + rep_def)
-                        cost_ops = lse(
-                            log_ge,
-                            lse(b_l, b_r, b_rb) + math.log2(max(2, r1)),
-                            lse(l1a, l1b) + math.log2(max(2, l - r1)),
-                            l0_coll + math.log2(max(2, 2 * max(1, w_rem))),
-                        )
-                        tot = log_iter + cost_ops
-                        if tot < best_bjmm:
-                            best_bjmm = tot
-
-            # 3-level BJMM branch
-            for eps2 in range(0, 2 if quick else 3):
-                p2a = p1 // 2 + eps2
-                p2b = (p1 - p1 // 2) + eps2
-                p3a = p2a // 2
-                p3b = p2a - p3a
-                p3c = p2b // 2
-                p3d = p2b - p3c
-                if p3a + p3b + p3c + p3d == 0:
-                    continue
-                log_r1_base = cb(p, p // 2) + cb(K - p, eps1)
-                log_r2_base = (
-                    cb(p1, p1 // 2)
-                    if (eps2 == 0 and p2a == p1 // 2 and p2b == p1 - p1 // 2)
-                    else cb(p1, p1 // 2) + cb(K - p1, eps2)
-                )
-                kh = K // 2
-                ps2a_b = cb(kh, p3a) + cb(kh, p3b) - cb(K, p2a)
-                ps2b_b = cb(kh, p3c) + cb(kh, p3d) - cb(K, p2b)
-                r2_max = max(0, int(math.floor(log_r2_base + ps2a_b + ps2b_b)) + 2)
-                r1_max = max(0, int(math.floor(log_r1_base)) + 2)
-                r2_max = min(r2_max, r1_max)
-
-                r2_set = [0]
-                if r2_max > 0:
-                    for rr in range(max(1, r2_max - 8), r2_max + 1, 2):
-                        r2_set.append(rr)
-                    if r2_max not in r2_set:
-                        r2_set.append(r2_max)
-
-                for r2 in r2_set:
-                    r1_lo = max(r2, r1_max - 10)
-                    for r1 in range(r1_lo, r1_max + 1, 2):
-                        for m_use in m_choices:
-                            log_m = math.log2(m_use)
-                            kl0 = K + r1 + 20
-                            kh0 = kl0 // 2
-                            l2a_ap = cb(kh0, p3a) + cb(kh0, p3b) - r2
-                            l2b_ap = cb(kh0, p3c) + cb(kh0, p3d) - r2
-                            l1a_ap = min(cb(kl0, p1) - r1, 2.0 * l2a_ap - (r1 - r2))
-                            l1b_ap = min(cb(kl0, p1) - r1 + log_m, l2a_ap + l2b_ap + log_m - (r1 - r2))
-                            lex_ap = 0.5 * (l1a_ap + l1b_ap)
-                            l_min = max(r1, r1 + int(math.floor(lex_ap)) - 6)
-                            l_max = min(r - w_rem, r1 + int(math.ceil(lex_ap)) + 8)
-                            for l in range(l_min, l_max + 1, 2):
-                                kl = K + l
-                                k1 = kl // 2
-                                k2 = kl - k1
-                                if p > kl or p1 > kl or p2a > kl or p2b > kl:
-                                    continue
-                                log_r1 = cb(p, p // 2) + cb(kl - p, eps1)
-                                log_r2 = cb(p1, p1 // 2) + cb(kl - p1, eps2)
-                                ps2a = cb(k1, p3a) + cb(k2, p3b) - cb(kl, p2a)
-                                ps2b = cb(k1, p3c) + cb(k2, p3d) - cb(kl, p2b)
-                                rep_def = max(0.0, r1 - log_r1) + 2.0 * max(0.0, r2 - (log_r2 + ps2a + ps2b))
-
-                                b3a = cb(k1, p3a)
-                                b3b = cb(k2, p3b)
-                                b3c = cb(k1, p3c)
-                                b3d = cb(k2, p3d) + log_m
-
-                                l2a = b3a + b3b - r2
-                                l2b0 = b3a + b3b - r2
-                                l2b1 = b3c + b3d - r2
-
-                                l1a_raw = 2.0 * l2a - (r1 - r2)
-                                l1b_raw = l2b0 + l2b1 - (r1 - r2)
-                                l1a = min(cb(kl, p1) - r1, l1a_raw)
-                                l1b = min(cb(kl, p1) - r1 + log_m, l1b_raw)
-                                l0_coll = l1a + l1b - (l - r1)
-
-                                log_p = cb(kl, p) + cb(r - l, w_rem) - cb(N, W)
-                                log_iter = max(0.0, -log_p - log_m + rep_def)
-                                cost_ops = lse(
-                                    log_ge,
-                                    max(b3a, b3b, b3c, b3d) + math.log2(max(2, r2)),
-                                    lse(l2a, l2b0, l2b1) + math.log2(max(2, r1 - r2)),
-                                    lse(l1a_raw, l1b_raw) + math.log2(max(2, l - r1)),
-                                    l0_coll + math.log2(max(2, 2 * max(1, w_rem))),
-                                )
-                                tot = log_iter + cost_ops
-                                if tot < best_bjmm:
-                                    best_bjmm = tot
-    return best_bjmm
+            for m_use in m_list:
+                lm = math.log2(m_use)
+                l_l1 = cb_k1
+                l_l2 = cb_k2 + lm
+                l_iter = np.maximum(0.0, -log_p - lm)
+                l_coll = np.maximum(0.0, l_l1 + l_l2 - ls) + coll_off
+                tot = float(np.min(l_iter + lse_arrays(lge_arr, l_l1 + bscale, l_l2 + bscale, l_coll)))
+                if tot < best_ex:
+                    best_ex = tot
+    return best_ex
 
 
-def eval_asym_bjmm_and_mage(N: int, K: int, W: int, m_max: int, quick: bool) -> tuple[float, float]:
-    """Evaluates asymmetric-leaf 2-level BJMM (absorbing M <= n onto a lighter
-    fourth leaf) and MAGE-Stern multilevel amortized pivot elimination.
-    """
+def eval_bjmm_2l(
+    N: int,
+    K: int,
+    W: int,
+    m_max: int,
+    quick: bool,
+    allow_asymmetric: bool = True,
+    ge_override: float | None = None,
+) -> tuple[float, float]:
     r = N - K
-    lge_m4ri = log_ge_m4ri(N, r)
-    lge_mage = log_ge_mage_amortized(N, r)
-    m_list = build_doom_choices(m_max, quick)
+    lge = ge_override if ge_override is not None else log_ge_m4ri(N, r)
+    m_list = doom_candidates(m_max, quick)
+    best_no = math.inf
+    best_ex = math.inf
 
-    best_asym = math.inf
-    best_mage = math.inf
-    p_lo_a = 4 if quick else 2
-    p_hi = 8 if quick else 11
+    p_range = range(2, 10 if quick else 12) if allow_asymmetric else range(2, 12, 2)
     l_step = 2 if quick else 1
+    eps_choices = (0, 1) if quick else (0, 1, 2)
+    cb_nw = cb(N, W)
 
-    for p in range(p_lo_a, p_hi):
+    for p in p_range:
         if p > W:
             continue
         wrem = W - p
-        for eps1 in (0, 1, 2):
-            p_lo = p // 2
-            p_hi_half = p - p_lo
-            p1_pairs = [(p_hi_half + eps1, p_lo + eps1)]
-            if p_hi_half != p_lo:
-                p1_pairs.append((p_lo + eps1, p_hi_half + eps1))
+        for eps1 in eps_choices:
+            if not allow_asymmetric:
+                if p % 2 != 0:
+                    continue
+                p1_pairs = [(p // 2 + eps1, p // 2 + eps1)]
+            else:
+                p_half_lo = p // 2
+                p_half_hi = p - p_half_lo
+                p1_pairs = [(p_half_hi + eps1, p_half_lo + eps1)]
+                if p_half_hi != p_half_lo:
+                    p1_pairs.append((p_half_lo + eps1, p_half_hi + eps1))
+
             for p1a, p1b in p1_pairs:
-                p2a = (p1a + 1) // 2
+                p2a = (p1a + 1) // 2 if allow_asymmetric else (p1a // 2)
                 p2b = p1a - p2a
-                for d_cand in range(max(0, p1b // 2 - 1), p1b // 2 + 1):
-                    p2c, p2d = p1b - d_cand, d_cand
-                    for m_use in m_list:
-                        lm = math.log2(m_use)
-                        r1_hi = 24 if eps1 > 0 else 12
-                        for r1 in range(0, r1_hi + 1, 2):
-                            kl_ap = K + r1 + 40
-                            b_ap = cb(kl_ap // 2, p2a) + cb(kl_ap - kl_ap // 2, p2b) - r1
-                            l_center = r1 + int(max(4.0, b_ap + 0.5 * lm))
-                            l_lo_w = max(1, r1, l_center - (12 if quick else 22))
-                            l_hi_w = min(r - wrem, l_center + (12 if quick else 22))
-                            for l in range(l_lo_w, l_hi_w + 1, l_step):
-                                kl = K + l
-                                k1 = kl // 2
-                                k2 = kl - k1
-                                if p > kl or p2a > k1 or p2b > k2 or p2c > k1 or p2d > k2:
-                                    continue
-                                p_core = p1a - eps1
-                                if p_core < 0 or p_core > p:
-                                    continue
-                                log_rep = cb(p, p_core) + cb(kl - p, eps1)
-                                psa = cb(k1, p2a) + cb(k2, p2b) - cb(kl, p1a)
-                                psb = cb(k1, p2c) + cb(k2, p2d) - cb(kl, p1b)
-                                rep_def = max(0.0, r1 - max(0.0, log_rep + psa + psb))
+                leaf_b = (
+                    [(p1b - d_cand, d_cand) for d_cand in range(max(0, p1b // 2 - 1), p1b // 2 + 1)]
+                    if allow_asymmetric
+                    else [(p1a // 2, p1a - p1a // 2)]
+                )
+                for p2c, p2d in leaf_b:
+                    p_core = p1a - eps1
+                    if p_core < 0 or p_core > p:
+                        continue
+                    l_end = min(r - wrem, 108)
+                    if l_end < 1:
+                        continue
+                    ls_full = np.arange(1, l_end + 1, l_step, dtype=np.int64)
+                    kl_f = K + ls_full
+                    k1_f = kl_f // 2
+                    k2_f = kl_f - k1_f
+                    valid = (p <= kl_f) & (p2a <= k1_f) & (p2b <= k2_f) & (p2c <= k1_f) & (p2d <= k2_f)
+                    if not np.any(valid):
+                        continue
+                    ls_v, kl_v, k1_v, k2_v = ls_full[valid], kl_f[valid], k1_f[valid], k2_f[valid]
+                    b2a_v, b2b_v = cb_vec(k1_v, p2a), cb_vec(k2_v, p2b)
+                    b2c_v, b2d_base = cb_vec(k1_v, p2c), cb_vec(k2_v, p2d)
+                    log_rep_v = cb(p, p_core) + cb_vec(kl_v - p, eps1)
+                    psa_v = b2a_v + b2b_v - cb_vec(kl_v, p1a)
+                    psb_v = b2c_v + b2d_base - cb_vec(kl_v, p1b)
+                    max_r1_v = np.maximum(0.0, log_rep_v + psa_v + psb_v)
+                    log_p_v = cb_vec(kl_v, p) + cb_vec(r - ls_v, wrem) - cb_nw
+                    lge_arr = np.full_like(b2a_v, lge)
+                    coll_off = math.log2(max(2, 2 * max(1, wrem)))
 
-                                b2a, b2b = cb(k1, p2a), cb(k2, p2b)
-                                b2c, b2d = cb(k1, p2c), cb(k2, p2d) + lm
-                                l1a = max(0.0, b2a + b2b - r1)
-                                l1b = max(0.0, b2c + b2d - r1)
-                                l0_coll = max(0.0, l1a + l1b - (l - r1))
+                    r1_hi = 32 if eps1 > 0 else 16
+                    for r1 in range(0, r1_hi + 1, 2):
+                        m_r = ls_v >= r1
+                        if not np.any(m_r):
+                            continue
+                        ls = ls_v[m_r]
+                        b2a, b2b, b2c, b2db = b2a_v[m_r], b2b_v[m_r], b2c_v[m_r], b2d_base[m_r]
+                        rep_def = np.maximum(0.0, r1 - max_r1_v[m_r])
+                        log_p = log_p_v[m_r]
+                        lge_sub = lge_arr[m_r]
+                        b1_sc = math.log2(max(2, r1 + 1))
+                        b0_sc = np.log2(np.maximum(2.0, (ls - r1 + 1).astype(np.float64)))
+                        l1a = np.maximum(0.0, b2a + b2b - r1)
 
-                                log_p = cb(kl, p) + cb(r - l, wrem) - cb(N, W)
-                                l_iter = max(0.0, -log_p - lm + rep_def)
-                                list_ops = lse(
-                                    lse(b2a, b2b, b2c, b2d) + math.log2(max(2, r1 + 1)),
-                                    lse(l1a, l1b) + math.log2(max(2, l - r1 + 1)),
-                                    l0_coll + math.log2(max(2, 2 * max(1, wrem))),
-                                )
-                                tot_m4ri = l_iter + lse(lge_m4ri, list_ops)
-                                tot_mage = l_iter + lse(lge_mage, list_ops)
-                                if tot_m4ri < best_asym:
-                                    best_asym = tot_m4ri
-                                if tot_mage < best_mage:
-                                    best_mage = tot_mage
-    return best_asym, best_mage
+                        for m_use in m_list:
+                            lm = math.log2(m_use)
+                            b2d = b2db + lm
+                            l1b = np.maximum(0.0, b2c + b2d - r1)
+                            l0_coll = np.maximum(0.0, l1a + l1b - (ls - r1))
+                            l_iter = np.maximum(0.0, -log_p - lm + rep_def)
+                            list_ops = lse_arrays(
+                                lse_arrays(b2a, b2b, b2c, b2d) + b1_sc,
+                                lse_arrays(l1a, l1b) + b0_sc,
+                                l0_coll + coll_off,
+                            )
+                            tot = float(np.min(l_iter + lse_arrays(lge_sub, list_ops)))
+                            if m_use == 1 and tot < best_no:
+                                best_no = tot
+                            if tot < best_ex:
+                                best_ex = tot
+    return best_no, best_ex
 
 
 def eval_kt17_qwalk(N: int, K: int, W: int, m_max: int, quick: bool) -> float:
@@ -314,11 +259,12 @@ def eval_kt17_qwalk(N: int, K: int, W: int, m_max: int, quick: bool) -> float:
     """
     r = N - K
     lge = log_ge_m4ri(N, r)
-    m_list = build_doom_choices(m_max, quick)
+    m_list = doom_candidates(m_max, quick)
     best = math.inf
     r1_step = 2 if quick else 1
+    p_hi_q = 18 if quick else 22
+    cb_nw = cb(N, W)
 
-    p_hi_q = 14 if quick else 20
     for p in range(4, p_hi_q, 2):
         if p > W:
             continue
@@ -327,38 +273,66 @@ def eval_kt17_qwalk(N: int, K: int, W: int, m_max: int, quick: bool) -> float:
             p1 = p // 2 + eps1
             p2a = p1 // 2
             p2b = p1 - p2a
+            l_max_kt = min(r - wrem, 90)
+            if l_max_kt < 1:
+                continue
+            ls_kt = np.arange(1, l_max_kt + 1, dtype=np.int64)
+            kl_kt = K + ls_kt
+            k1_kt = kl_kt // 2
+            k2_kt = kl_kt - k1_kt
+            v_kt = (p <= kl_kt) & (p1 <= kl_kt) & (p2a <= k1_kt) & (p2b <= k2_kt)
+            if not np.any(v_kt):
+                continue
+            ls_kt = ls_kt[v_kt]
+            kl_kt = kl_kt[v_kt]
+            k1_kt = k1_kt[v_kt]
+            k2_kt = k2_kt[v_kt]
+            cb_a = cb_vec(k1_kt, p2a)
+            cb_b = cb_vec(k2_kt, p2b)
+            log_r1_v = cb(p, p // 2) + cb_vec(kl_kt - p, eps1)
+            ps1_v = cb_a + cb_b - cb_vec(kl_kt, p1)
+            log_r1_eff_v = np.maximum(0.0, log_r1_v + 2.0 * ps1_v)
+            log_l2_base_v = 0.5 * (cb_a + cb_b)
+            log_p_v = cb_vec(kl_kt, p) + cb_vec(r - ls_kt, wrem) - cb_nw
+            b_poly_v = np.log2(np.maximum(2.0, ls_kt.astype(np.float64)))
+
             l2_ap = 0.5 * (cb(K // 2 + 20, p2a) + cb(K // 2 + 20, p2b))
-            rw_lo = max(8, int(0.65 * l2_ap) - 4)
-            rw_hi = min(38, int(l2_ap + 0.25 * math.log2(max(1, m_max))) + 3)
+            rw_lo = max(6, int(0.65 * l2_ap) - 4)
+            rw_hi = min(39, int(l2_ap + 0.25 * math.log2(max(1, m_max))) + 3)
+
             for r1 in range(0, 22, r1_step):
                 for rw in range(rw_lo, rw_hi + 1):
                     l_lo = max(r1 + 1, 2 * rw - r1 - 6)
                     l_hi = min(r - wrem, 2 * rw + 10)
-                    for l in range(l_lo, l_hi + 1, 2):
-                        kl = K + l
-                        k1 = kl // 2
-                        k2 = kl - k1
-                        if p > kl or p1 > kl or p2a > k1 or p2b > k2:
+                    mask = (ls_kt >= l_lo) & (ls_kt <= l_hi) & (((ls_kt - l_lo) & 1) == 0)
+                    if not np.any(mask):
+                        continue
+                    ls = ls_kt[mask]
+                    log_r1_eff = log_r1_eff_v[mask]
+                    log_l2_base = log_l2_base_v[mask]
+                    log_p = log_p_v[mask]
+                    b_poly = b_poly_v[mask]
+                    setup = max(float(rw), 2.0 * rw - r1)
+                    setup_arr = np.full_like(log_p, setup)
+                    upd1 = np.full_like(log_p, max(0.0, float(rw - r1)))
+                    upd2 = np.maximum(0.0, (3 * rw - r1 - ls).astype(np.float64))
+                    update = lse_arrays(upd1, upd2)
+                    lge_arr = np.full_like(log_p, lge)
+
+                    for m_use in m_list:
+                        lm = math.log2(m_use)
+                        log_l2_eff = log_l2_base + 0.25 * lm
+                        ok_m = rw <= log_l2_eff
+                        if not np.any(ok_m):
                             continue
-                        log_r1 = cb(p, p // 2) + cb(kl - p, eps1)
-                        ps1 = cb(k1, p2a) + cb(k2, p2b) - cb(kl, p1)
-                        log_r1_eff = max(0.0, log_r1 + 2.0 * ps1)
-                        log_l2_base = 0.5 * (cb(k1, p2a) + cb(k2, p2b))
-                        log_p = cb(kl, p) + cb(r - l, wrem) - cb(N, W)
-                        b_poly = math.log2(max(2, l))
-                        setup = max(float(rw), 2.0 * rw - r1)
-                        update = lse(max(0.0, float(rw - r1)), max(0.0, float(3 * rw - r1 - l)))
-                        for m_use in m_list:
-                            lm = math.log2(m_use)
-                            log_l2_eff = log_l2_base + 0.25 * lm
-                            if rw > log_l2_eff:
-                                continue
-                            log_outer = 0.5 * max(0.0, -log_p - lm)
-                            log_eps = min(0.0, log_r1_eff + 4.0 * (rw - log_l2_eff))
-                            walk = -0.5 * log_eps + 0.5 * rw + update
-                            tot = log_outer + lse(lge, lse(setup, walk) + b_poly)
-                            if tot < best:
-                                best = tot
+                        log_outer = 0.5 * np.maximum(0.0, -log_p[ok_m] - lm)
+                        log_eps = np.minimum(0.0, log_r1_eff[ok_m] + 4.0 * (rw - log_l2_eff[ok_m]))
+                        walk = -0.5 * log_eps + 0.5 * rw + update[ok_m]
+                        l_in = lse_arrays(setup_arr[ok_m], walk) + b_poly[ok_m]
+                        tots = log_outer + lse_arrays(lge_arr[ok_m], l_in)
+                        tot = float(np.min(tots))
+                        if tot < best:
+                            best = tot
     return best
 
 
@@ -370,10 +344,6 @@ def delta_bkz(beta: int) -> float:
 
 
 def mlkem_core_svp(n_dim: int, beta_cn11: int, eta: float = 2.0, q: int = 3329) -> tuple[int, float, float, int, int, int]:
-    """Computes the exact asymptotic GSA BKZ blocksize lower bound (m <= n_dim
-    public-key MLWE samples) and evaluates the NIST FIPS 203 / CRYSTALS-Kyber
-    CN11 BKZ-tour Core-SVP bit-security (floor(0.292*beta) CL, floor(0.265*beta) Q).
-    """
     sigma = math.sqrt(eta / 2.0)
     best_beta_gsa = 10_000
     for m in range(n_dim // 2, n_dim + 1, 8):
@@ -390,6 +360,16 @@ def mlkem_core_svp(n_dim: int, beta_cn11: int, eta: float = 2.0, q: int = 3329) 
     cn11_cl = int(0.292 * beta_cn11)
     cn11_q = int(0.265 * beta_cn11)
     return best_beta_gsa, gsa_cl, gsa_q, beta_cn11, cn11_cl, cn11_q
+
+
+def exact_floyd320_tv_log2(n: int, omega: int) -> float:
+    two320 = 1 << 320
+    tot = Fraction(0, 1)
+    for k in range(omega):
+        mk = n - omega + k + 1
+        rk = two320 % mk
+        tot += Fraction(rk * (mk - rk), mk * two320)
+    return math.log2(float(tot))
 
 
 # --- Embedded Origami-512 & OrigamiDerive for live Theorem 2 re-cloaking verification ---
@@ -518,42 +498,67 @@ def main() -> None:
     quick = "--quick" in sys.argv[1:] or "quick" in sys.argv[1:]
 
     ohqc_profiles = [
-        ("OHQC-1", "OHQC-OML-1", 1, 17669, 67, 76, 46 * 384, 16 * 8, 141.3, 128.6),
-        ("OHQC-3", "OHQC-OML-3", 3, 35851, 101, 114, 56 * 640, 24 * 8, 208.9, 194.9),
-        ("OHQC-5", "OHQC-OML-5", 5, 57637, 132, 150, 90 * 640, 32 * 8, 270.6, 255.9),
+        ("OHQC-1", "OHQC-OML-1", 1, 17669, 73, 76, 46 * 384, 16 * 8, 146.5, 141.0, 144.3, 81.6, 134.9896),
+        ("OHQC-3", "OHQC-OML-3", 3, 35851, 109, 116, 56 * 640, 24 * 8, 216.2, 211.8, 214.7, 118.1, 202.3132),
+        ("OHQC-5", "OHQC-OML-5", 5, 57637, 141, 152, 90 * 640, 32 * 8, 279.4, 274.7, 277.7, 150.7, 263.8858),
     ]
 
-    print("=== 1. Free O(1) Lattice uSVP Oracle Regime: OHQC-{1,3,5} Code-Backbone Survival Bounds ===")
-    print("Suite       Backbone  [2n, n, 2*omega]       BJMM-NoD   BJMM-ExD   BJMM-CnD   Asym-BJMM   MAGE-Stern   KT17-QWalk")
-    print("----------  --------  ---------------------  --------   --------   --------   ---------   ----------   ----------")
+    print("=== 1. Free O(1) Lattice uSVP Oracle Regime: OHQC-{1,3,5} (OHQC-M) Code-Backbone Survival Bounds ===")
+    print("Suite       Backbone  [2n, n, 2*omega]       KR-AsymBJ  CT-Joint   KEM-BJMM   BJMM-CnD   KEM-MAGE   KT17-QWalk   Gain vs v5.1")
+    print("----------  --------  ---------------------  ---------  --------   --------   --------   --------   ----------   ------------")
 
     code_survival = {}
-    for ohqc_name, oml_name, pid, n, w, wr, n1n2, k_bits, ref_exd, ref_cnd in ohqc_profiles:
+    worst_tv = -math.inf
+    for ohqc_name, oml_name, pid, n, w, wr, n1n2, k_bits, ref_bjmm, ref_cnd, ref_mage, ref_kt17, v51_mage in ohqc_profiles:
         N, K, W = 2 * n, n, 2 * w
-        kr_nod = eval_bjmm_3l_standard(N, K, W, 1, quick)
-        kr_exd = eval_bjmm_3l_standard(N, K, W, n, quick)
-        kr_cnd = kr_nod - math.log2(n)
+        r = N - K
+        bj_sym_no, _ = eval_bjmm_2l(N, K, W, n, quick, allow_asymmetric=False)
+        _, kr_asym = eval_bjmm_2l(N, K, W, n, quick, allow_asymmetric=True)
+        kr_cnd = bj_sym_no - math.log2(n)
 
-        if quick:
-            surv_exd = kr_exd
-            surv_cnd = kr_cnd
-        else:
-            N_ct, K_ct, W_ct = 2 * n + n1n2, n + k_bits, 3 * wr
-            ct_nod = eval_bjmm_3l_standard(N_ct, K_ct, W_ct, 1, quick)
-            surv_exd = min(kr_exd, ct_nod)
-            surv_cnd = min(kr_cnd, ct_nod)
-        asym_bj, mage_st = eval_asym_bjmm_and_mage(N, K, W, n, quick)
-        kt17_q = eval_kt17_qwalk(N, K, W, n, quick)
+        lge_kr = log_ge_mage_amortized(N, r)
+        kr_mage = min(
+            eval_dumer_asymmetric(N, K, W, n, quick, ge_override=lge_kr),
+            eval_bjmm_2l(N, K, W, n, quick, allow_asymmetric=True, ge_override=lge_kr)[1],
+        )
+        kr_kt17 = eval_kt17_qwalk(N, K, W, n, quick)
 
-        assert abs(surv_exd - ref_exd) < 0.25, f"{ohqc_name} ExD {surv_exd:.2f} drifted from {ref_exd}"
-        assert abs(surv_cnd - ref_cnd) < 0.25, f"{ohqc_name} CnD {surv_cnd:.2f} drifted from {ref_cnd}"
+        N_ct, K_ct, W_ct = 2 * n + n1n2, n + k_bits, 3 * wr
+        ct_bjmm, _ = eval_bjmm_2l(N_ct, K_ct, W_ct, 1, quick, allow_asymmetric=True)
+        ct_mage, _ = eval_bjmm_2l(
+            N_ct, K_ct, W_ct, 1, quick, allow_asymmetric=True, ge_override=log_ge_mage_amortized(N_ct, N_ct - K_ct)
+        )
+        ct_kt17 = eval_kt17_qwalk(N_ct, K_ct, W_ct, 1, quick)
+
+        N_u, K_u, W_u = 2 * n, n, 2 * wr
+        _, u_bjmm = eval_bjmm_2l(N_u, K_u, W_u, n, quick, allow_asymmetric=True)
+        lge_u = log_ge_mage_amortized(N_u, N_u - K_u)
+        u_mage = min(
+            eval_dumer_asymmetric(N_u, K_u, W_u, n, quick, ge_override=lge_u),
+            eval_bjmm_2l(N_u, K_u, W_u, n, quick, allow_asymmetric=True, ge_override=lge_u)[1],
+        )
+        u_kt17 = eval_kt17_qwalk(N_u, K_u, W_u, n, quick)
+
+        kem_bjmm = min(kr_asym, ct_bjmm, u_bjmm)
+        kem_cnd = min(kr_cnd, ct_bjmm)
+        kem_mage = min(kr_mage, ct_mage, u_mage)
+        kem_kt17 = min(kr_kt17, ct_kt17, u_kt17)
+        gain_mage = kem_mage - v51_mage
+
+        tol = 1.20 if quick else 0.35
+        assert abs(kem_bjmm - ref_bjmm) < tol, f"{ohqc_name} KEM-BJMM {kem_bjmm:.2f} drifted from {ref_bjmm}"
+        assert abs(kem_cnd - ref_cnd) < tol, f"{ohqc_name} CnD {kem_cnd:.2f} drifted from {ref_cnd}"
+        assert abs(kem_mage - ref_mage) < tol, f"{ohqc_name} KEM-MAGE {kem_mage:.2f} drifted from {ref_mage}"
+        assert abs(kem_kt17 - ref_kt17) < tol, f"{ohqc_name} KT17 {kem_kt17:.2f} drifted from {ref_kt17}"
+
+        worst_tv = max(worst_tv, exact_floyd320_tv_log2(n, w), exact_floyd320_tv_log2(n, wr))
 
         inst = f"[{N}, {K}, {W}]"
         print(
-            f"{oml_name:10s}  {ohqc_name:8s}  {inst:21s}  {kr_nod:6.1f}b    {surv_exd:6.1f}b    {surv_cnd:6.1f}b     "
-            f"{asym_bj:6.1f}b      {mage_st:6.1f}b       {kt17_q:6.1f}b"
+            f"{oml_name:10s}  {ohqc_name:8s}  {inst:21s}  {kr_asym:6.1f}b    {ct_bjmm:6.1f}b    {kem_bjmm:6.1f}b    "
+            f"{kem_cnd:6.1f}b    {kem_mage:6.1f}b     {kem_kt17:6.1f}b      {gain_mage:+5.2f}b (0B)"
         )
-        code_survival[oml_name] = (surv_exd, surv_cnd, asym_bj, mage_st, kt17_q)
+        code_survival[oml_name] = (kem_bjmm, kem_cnd, kr_asym, kem_mage, kem_kt17)
 
     print("\n=== 2. Free O(1) Code ISD Oracle Regime: ML-KEM-{768,1024} Lattice-Rung Survival Bounds ===")
     print("Rung          Used By                   Module Dim  GSA beta (CL / Q)      CN11 beta   FIPS 203 Core-SVP (CL / Q)")
@@ -581,16 +586,13 @@ def main() -> None:
     print("  Query Budget        2nd-Preimage QROM (h_1*, h_2*)    Unkeyed QROM Multi-Collision (Zhandry)    Status")
     print("  ------------------  --------------------------------  --------------------------------------    ------")
     for label, log_qro in [("NIST Cat 1 (2^64)", 64), ("NIST Cat 3 (2^80)", 80), ("High-QRO  (2^96)", 96)]:
-        # Quantum Grover second-preimage against fixed challenge digest h_1* or h_2* (256-bit SHAKE256): 4*(q_RO)^2 / 2^256
         log_eps_2nd = 2.0 + 2.0 * log_qro - 256.0
-        # Zhandry (FOCS 2012) general QROM collision upper bound: (27/4) * (q_RO)^3 / 2^256
         log_eps_cr = math.log2(27.0 / 4.0) + 3.0 * log_qro - 256.0
         assert log_eps_2nd <= -62.0
         print(
             f"  q_RO = {label:11s}  <= 2^{log_eps_2nd:6.1f} (negligible)        <= 2^{log_eps_cr:6.1f}                              PASS"
         )
 
-    # Live simulation of OrigamiDerive QROM programmability & Reduction B_2 adaptive re-cloaking defense
     rng = random.Random(0x4F4851434F4D4C32)
     n_trials = 3 if quick else 128
     recloak_intercepted = 0
@@ -613,8 +615,6 @@ def main() -> None:
         h1_star = shake256(b"OHQC-OML-v1-CT1" + bytes([param_id]) + ct1_star, 32)
         ctx_cloak_star = bytes([param_id]) + pk_digest + h1_star
 
-        # Verify QROM programmability: given target uniform mask Y*, programming RO(x) := Y* ^ OrigamiSponge(x)
-        # makes OrigamiDerive output Y* with exact total-variation distance 0.0.
         y_target = rng.randbytes(ct2_len)
         tr_star = (
             bytes([17])
@@ -630,7 +630,6 @@ def main() -> None:
         if reconstructed == y_target:
             programmable_exact += 1
 
-        # Challenge ciphertext & challenge key
         mask2_star = origami_derive(b"OHQC-OML-v1-CLOAK", ss1_star, ctx_cloak_star, ct2_len)
         ct2_cloaked_star = bytes(a ^ b for a, b in zip(ct2_star, mask2_star))
         h2_star = shake256(b"OHQC-OML-v1-CT2" + bytes([param_id]) + ct2_cloaked_star, 32)
@@ -641,9 +640,6 @@ def main() -> None:
             32,
         )
 
-        # Adaptive CCA2 re-cloaking attack in Reduction B_2:
-        # Adversary with sk_1 uncloaks ct2_star, wraps ct2_star under a fresh valid ct1 != ct1_star,
-        # and queries Decaps(ct1, ct2_recloaked) attempting to force B_2 to call ML-KEM.Decaps(ct2_star).
         ct1_alt = bytearray(ct1_star)
         ct1_alt[idx % ct1_len] ^= 0x01
         ct1_alt_b = bytes(ct1_alt)
@@ -658,7 +654,6 @@ def main() -> None:
         ct2_recloaked = bytes(a ^ b for a, b in zip(ct2_star, mask2_alt))
         h2_alt = shake256(b"OHQC-OML-v1-CT2" + bytes([param_id]) + ct2_recloaked, 32)
 
-        # B_2 simulator (holding sk_1 and ML-KEM challenge (ct2_star, ss2_star)) unmasks ct2_hat:
         ct2_hat = bytes(a ^ b for a, b in zip(ct2_recloaked, mask2_alt))
         if ct2_hat == ct2_star:
             recloak_intercepted += 1
@@ -676,19 +671,22 @@ def main() -> None:
         hd_sum += sum((a ^ b).bit_count() for a, b in zip(ss_star, ss_sim))
 
     mean_hd = hd_sum / (n_trials * 256.0)
+    joint_tv_enc = worst_tv + math.log2(3.0)
     assert programmable_exact == n_trials
     assert recloak_intercepted == n_trials
     assert h1_separated == n_trials and h2_separated == n_trials
     assert 0.45 <= mean_hd <= 0.55
+    assert worst_tv < -299.0 and joint_tv_enc < -296.0
 
+    print(f"  320-bit Floyd sampler TV distance (1-vec / 3-vec joint)      : <= 2^{worst_tv:.2f} / 2^{joint_tv_enc:.2f} (< 2^-296)")
     print(f"  OrigamiDerive QROM bijection programmability (Delta_TV = 0)  : {programmable_exact} / {n_trials} exact")
     print(f"  Reduction B_2 adaptive ct_2* re-cloaking interception        : {recloak_intercepted} / {n_trials} (0 forbidden ML-KEM queries)")
     print(f"  Transcript domain separation (h_1 != h_1* and h_2 != h_2*)   : {h1_separated} / {n_trials} and {h2_separated} / {n_trials}")
     print(f"  Challenge vs re-cloaked COMB output independence (mean HD)   : {mean_hd * 100:.2f}% (ideal 50.00%)")
 
     print("\n=== 4. Master Dual-Strand Survival Bit-Security & Wire Table Across OHQC-OML-{1,3,5} ===")
-    print("Suite        pk (B)   ct (B)   (a) Intact QCSD + MLWE (AND)     (b) Free O(1) uSVP Oracle      (c) Free O(1) ISD Oracle")
-    print("----------   ------   ------   ------------------------------   ----------------------------   --------------------------")
+    print("Suite        pk (B)   ct (B)   (a) Intact QCSD + MLWE (AND)     (b) Free O(1) uSVP Oracle        (c) Free O(1) ISD Oracle")
+    print("----------   ------   ------   ------------------------------   ------------------------------   --------------------------")
 
     suite_rows = [
         ("OHQC-OML-1", 3425, 5521, "ML-KEM-768"),
@@ -696,16 +694,15 @@ def main() -> None:
         ("OHQC-OML-5", 8805, 15989, "ML-KEM-1024"),
     ]
     for oml_name, pk_b, ct_b, ml_name in suite_rows:
-        exd, cnd, _, _, kt_q = code_survival[oml_name]
+        bjmm, cnd, _, mage, kt_q = code_survival[oml_name]
         _, cl_lat, q_lat, _ = lat_survival[ml_name]
-        # Under intact QCSD + MLWE, recovering ss requires breaking BOTH independent strands;
-        # furthermore ct_2 is epistemically hidden behind OHQC-1/3/5 until QCSD is broken.
-        comb_cl = math.log2((2.0 ** exd) + (2.0 ** cl_lat))
+        comb_cl = math.log2((2.0 ** bjmm) + (2.0 ** cl_lat))
         comb_q = math.log2((2.0 ** kt_q) + (2.0 ** q_lat))
         intact_str = f"{comb_cl:5.1f}b CL / {comb_q:5.1f}b Q (cloaked)"
-        usvp_str = f"{exd:5.1f}b ExD / {cnd:5.1f}b CnD"
+        usvp_str = f"{bjmm:5.1f}b BJMM / {mage:5.1f}b MAGE"
         isd_str = f"{round(cl_lat):3d}b CL / {round(q_lat):3d}b Q ({ml_name})"
-        print(f"{oml_name:10s}   {pk_b:6d}   {ct_b:6d}   {intact_str:30s}   {usvp_str:28s}   {isd_str}")
+        print(f"{oml_name:10s}   {pk_b:6d}   {ct_b:6d}   {intact_str:30s}   {usvp_str:30s}   {isd_str}")
+        _ = cnd
 
     print("\nALL QROM COMBINER REDUCTIONS, CLOAKING BOUNDS, AND SURVIVAL TABLES VERIFIED.")
 

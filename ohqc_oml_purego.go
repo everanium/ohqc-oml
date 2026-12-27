@@ -238,7 +238,7 @@ func mlkemInvNTTPureGo(p *[256]int16) {
 }
 
 // mlkemBaseMulAccPureGo computes the normal-domain inner product
-// sum_{j=0}^{len(a)-1} MultiplyNTTs(a[j], b[j]) mod 3329 (FIPS 203 Alg 11/12).
+// sum_(j=0..len(a)-1) MultiplyNTTs(a[j], b[j]) mod 3329 (FIPS 203 Alg 11/12).
 func mlkemBaseMulAccPureGo(out *[256]int16, a, b [][256]int16) {
 	k := len(a)
 	if len(b) < k {

@@ -16,21 +16,21 @@ ML-KEM-1024    #4   1568   1568   96f58074d45820514f..   c2210417e28eb64e1a..   
 === 2. Dual-Strand Cloaked OHQC-OML-{1,3,5} Canonical KAT, Tamper & Dual-Canonicality Summary ===
 Suite        Idx   PK_B    CT_B   PK SHA-256 (prefix)   CT SHA-256 (prefix)   Cloaked CT2 (prefix)   Shared Secret (prefix)   Checks
 ----------   ---   ----   -----   -------------------   -------------------   --------------------   ----------------------   ------
-OHQC-OML-1    #0   3425    5521   cbb29b1d846cacd85..   0fb37de60d55012c2..   308bb6805e2bfcfe8f..   710e5c56724d050a44c6..   2/2+2pk
-OHQC-OML-1    #1   3425    5521   83a6efcd69d5d7391..   b64876f6363c58daf..   e4a5200918332ce009..   f30d658de6275f450da0..   2/2+2pk
-OHQC-OML-1    #2   3425    5521   3f57355ac2371c66d..   bf089f8644535354d..   0121dec0ca1cf420f7..   b8fbcbbef5f796158aaa..   2/2+2pk
-OHQC-OML-1    #3   3425    5521   cd8105c272e203216..   ad91b97862e31498c..   7ef85c6f63fea8f6e4..   0b4823b89cd268210721..   2/2+2pk
-OHQC-OML-1    #4   3425    5521   b500b1e7ff307ef81..   7eb5b8237483a7eed..   7e48e40ce8f2bf625e..   2ce8635cf8bbef026c30..   2/2+2pk
-OHQC-OML-3    #0   6082   10546   2ae7c37909b15c88b..   d032bf280dd7845f3..   b5a2a67f93034d4299..   474a4c90dd704b6abb55..   2/2+2pk
-OHQC-OML-3    #1   6082   10546   3ab1dce38e6422122..   ecdfea1f136d6666f..   5b91afbb59644f7a5d..   8ebb1c24f9ae20bc631a..   2/2+2pk
-OHQC-OML-3    #2   6082   10546   912a6d8ceb391726c..   cb19bf9bfb2e4fc27..   ef8b80e08e482b2dbb..   f5a3c0dea85206adb47c..   2/2+2pk
-OHQC-OML-3    #3   6082   10546   116e9be8f635f835e..   b5e7747d7b7feb3cb..   b3037ec27032222380..   6e78ad1e5ea0c33b3971..   2/2+2pk
-OHQC-OML-3    #4   6082   10546   25ee88107d23208f4..   7eb212436f01e7dbb..   5e4997e5f33ec45453..   494e8349bd54114d8bad..   2/2+2pk
-OHQC-OML-5    #0   8805   15989   348479efcd2632c7e..   e6e42ece79a2ee6e5..   f68af14e99fab556fa..   06a168f1ad4eda086820..   2/2+2pk
-OHQC-OML-5    #1   8805   15989   78788a1aca78209b3..   b42f48654c470868a..   aed73991216040fd08..   9784dcac701f0f4903db..   2/2+2pk
-OHQC-OML-5    #2   8805   15989   dfa66eeb0e2d4ee5e..   be0974ab1d747239c..   122ce895ecfe37dfab..   d96639703feac2cdbb15..   2/2+2pk
-OHQC-OML-5    #3   8805   15989   d7e4bedc8b1316a1b..   41dc007e9c59eab53..   524cc48e5f20c9948f..   036ea81ac8e5acc06b28..   2/2+2pk
-OHQC-OML-5    #4   8805   15989   b7ea8b8d39d7fb3c4..   8962207994c4c8830..   2eff06faf54ad5a3be..   4b8a4ba99b1ebb378b0c..   2/2+2pk
+OHQC-OML-1    #0   3425    5521   faba18804afb02ff7..   4c97bfc528d17a750..   5d387c8f653c2e73b8..   915cf82338fc62ced950..   2/2+2pk
+OHQC-OML-1    #1   3425    5521   08eab2296ba9ca439..   1ff7bcce02879b151..   437e32a82bb8e4957f..   67a6d60e07729d934c20..   2/2+2pk
+OHQC-OML-1    #2   3425    5521   ca8dbdb580070c753..   0fc5358f0abf494ae..   144598b3203e593347..   2f798950702c24ff6f81..   2/2+2pk
+OHQC-OML-1    #3   3425    5521   d87f54237276d022e..   331c00260e085b5e6..   68e1844a56e8ef327d..   aac9b7e4c8e1a9b22c38..   2/2+2pk
+OHQC-OML-1    #4   3425    5521   0ffd9083974a45c18..   71de96c9073da4791..   76ef4ce3afd5d9c8b4..   e94201d7713145cfd384..   2/2+2pk
+OHQC-OML-3    #0   6082   10546   7c1730b4968ca1a23..   6d96e06950aa2a418..   f62fcfa329eecbdecb..   482f8aeefc926fc318ad..   2/2+2pk
+OHQC-OML-3    #1   6082   10546   c947e00065f25bc3b..   f03215a9620737fb8..   348675e86100943eca..   631322792e297473aebc..   2/2+2pk
+OHQC-OML-3    #2   6082   10546   d5d30c99a1d475514..   918c53df2a363d2ac..   579e2305c048431f47..   b07393de3dc82f0b765d..   2/2+2pk
+OHQC-OML-3    #3   6082   10546   0abfdf1681ae33402..   8359f65f383b29246..   e1d714aeda1c2355eb..   7cfead7fbf346734507d..   2/2+2pk
+OHQC-OML-3    #4   6082   10546   007eb7fa223b2a0d8..   1e0fe788c85889ed4..   cefa61c45915f748de..   184aa0adfc82cb2b8c4d..   2/2+2pk
+OHQC-OML-5    #0   8805   15989   bce5a4ef4cc703d64..   cbb1cc9cad5960e7a..   e2768e4af30c0f9095..   2cece6eb9304aa565103..   2/2+2pk
+OHQC-OML-5    #1   8805   15989   a656de2c6d06cb90c..   0e6df59a92b50620a..   991c86d23719ce7208..   0de6eef4ff652d3780bb..   2/2+2pk
+OHQC-OML-5    #2   8805   15989   a709195d1e0605721..   8147c06250aedb396..   ff17d9dfdce391b96c..   2e54a4867e66e668862e..   2/2+2pk
+OHQC-OML-5    #3   8805   15989   0632600cbbe4bbd73..   f1ce6a89ba6508da7..   6bb75708f3bbed1a27..   a59c68ead3e84a3248a5..   2/2+2pk
+OHQC-OML-5    #4   8805   15989   91c7bc216279894c4..   c735f64a66b49793e..   6d6949af6f731516fb..   2107850a17ee39b08dfd..   2/2+2pk
 
   Go module TestCanonicalKAT cross-check : PASS (go test -run TestCanonicalKAT)
 

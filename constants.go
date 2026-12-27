@@ -1,26 +1,29 @@
 package ohqcoml
 
 const (
-	Version      = "0.1.3"
+	Version      = "0.2.0"
 	VersionMajor = 0
-	VersionMinor = 1
-	VersionPatch = 3
+	VersionMinor = 2
+	VersionPatch = 0
 
-	// Common OHQC-OML KEM byte sizes
+	// Common OHQC-OML KEM byte sizes (dk_1 [32] || d [32] || z [32]; ss [32])
 	SecretKeySeedSize = 96
 	SharedSecretSize  = 32
 
-	// OHQC-OML-1 byte sizes (NIST Category 1: OHQC-1 + cloaked ML-KEM-768)
+	// OHQC-OML-1 byte sizes (NIST Category 1: OHQC-1 [n=17669, weights 73/76,76,
+	// 320-bit Floyd, Soft-Margin GMD-RS DFR <= 2^-138.53] + cloaked ML-KEM-768; 0 B overhead)
 	OHQCOML1PublicKeySize  = 3425
 	OHQCOML1CiphertextSize = 5521
 	OHQCOML1CoinsSize      = 64
 
-	// OHQC-OML-3 byte sizes (NIST Category 3: OHQC-3 + cloaked ML-KEM-1024)
+	// OHQC-OML-3 byte sizes (NIST Category 3: OHQC-3 [n=35851, weights 109/116,116,
+	// 320-bit Floyd, Soft-Margin GMD-RS DFR <= 2^-204.58] + cloaked ML-KEM-1024; 0 B overhead)
 	OHQCOML3PublicKeySize  = 6082
 	OHQCOML3CiphertextSize = 10546
 	OHQCOML3CoinsSize      = 72
 
-	// OHQC-OML-5 byte sizes (NIST Category 5: OHQC-5 + cloaked ML-KEM-1024)
+	// OHQC-OML-5 byte sizes (NIST Category 5: OHQC-5 [n=57637, weights 141/152,152,
+	// 320-bit Floyd, Soft-Margin GMD-RS DFR <= 2^-263.31] + cloaked ML-KEM-1024; 0 B overhead)
 	OHQCOML5PublicKeySize  = 8805
 	OHQCOML5CiphertextSize = 15989
 	OHQCOML5CoinsSize      = 80

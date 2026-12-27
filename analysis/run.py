@@ -17,7 +17,7 @@ bytecode directories under analysis/ are cleaned on exit.
 """
 
 import argparse
-import shutil
+import os
 import subprocess
 import sys
 import time
@@ -32,13 +32,25 @@ RESULTS = HERE / "results"
 
 def cleanup_build() -> None:
     """Safely remove temporary build and bytecode directories under analysis/."""
+    here_resolved = HERE.resolve()
     for target_dir in (BUILD, PYCACHE):
         if target_dir.exists():
             resolved = target_dir.resolve()
             assert resolved.is_absolute(), f"refusing non-absolute cleanup path: {resolved}"
-            resolved.relative_to(HERE.resolve())
+            resolved.relative_to(here_resolved)
             print(f"[cleanup] removing {resolved}", flush=True)
-            shutil.rmtree(resolved)
+            for cur, dirs, files in os.walk(resolved, topdown=False, followlinks=False):
+                cur_p = Path(cur).resolve()
+                cur_p.relative_to(here_resolved)
+                for fname in files:
+                    fpath = cur_p / fname
+                    fpath.resolve().relative_to(here_resolved)
+                    fpath.unlink()
+                for dname in dirs:
+                    dpath = cur_p / dname
+                    dpath.resolve().relative_to(here_resolved)
+                    dpath.rmdir()
+            resolved.rmdir()
 
 
 def sh(cmd: list[str], out: list[str]) -> str:
