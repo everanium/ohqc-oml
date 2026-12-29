@@ -39,10 +39,10 @@ Companion C99 + Assembly + PQClean + SUPERCOP reference library: **[everanium/oh
 
 | Constant | Value | Description |
 | :--- | :---: | :--- |
-| `Version` | `"0.2.0"` | Semantic version string of `ohqc-oml` |
+| `Version` | `"0.2.1"` | Semantic version string of `ohqc-oml` |
 | `VersionMajor` | `0` | Major version number |
 | `VersionMinor` | `2` | Minor version number |
-| `VersionPatch` | `0` | Patch version number |
+| `VersionPatch` | `1` | Patch version number |
 | `SecretKeySeedSize` | 96 | 768-bit composite secret key seed size (`dk_1` [32] \|\| `d` [32] \|\| `z` [32]) in bytes across all parameter sets |
 | `SharedSecretSize` | 32 | 256-bit KEM shared secret size (`ss`) in bytes across all parameter sets |
 | `OHQCOML1PublicKeySize` | 3425 | Serialized public key size for OHQC-OML-1 (`pk_1` [2241] \|\| `pk_2` [1184]; 0 B wire overhead) |
@@ -65,8 +65,8 @@ Companion C99 + Assembly + PQClean + SUPERCOP reference library: **[everanium/oh
 #### 1.3 Parameter Set Identifier (`ohqc_oml.go`)
 
 `type ParamSet uint8` enumerates the three OHQC-OML security categories, each pairing an asymmetrically and symmetrically hardened OHQC-{1,3,5} code-based backbone (320-bit division-free Floyd fixed-weight sampler with per-vector TV <= 2^-299.61, constant-time coset-equivariant Soft-Margin GMD-RS concatenated decoder, and Origami-512 / `OrigamiAONT` hardening) with an Origami-512-cloaked NIST FIPS 203 Module-LWE rung at zero wire-size increase:
-- `OHQCOML1` (`ParamSet` = 1, `"OHQC-OML-1"`, NIST Category 1): OHQC-1 (n = 17,669, weights 73 / 76, 76, certified Model 2 DFR <= 2^-138.53) + cloaked ML-KEM-768 (DFR 2^-164.81)
-- `OHQCOML3` (`ParamSet` = 3, `"OHQC-OML-3"`, NIST Category 3): OHQC-3 (n = 35,851, weights 109 / 116, 116, certified Model 2 DFR <= 2^-204.58) + cloaked ML-KEM-1024 (DFR 2^-174.76)
+- `OHQCOML1` (`ParamSet` = 1, `"OHQC-OML-1"`, NIST Category 1): OHQC-1 (n = 17,669, weights 73 / 76, 76, certified Model 2 DFR <= 2^-138.52) + cloaked ML-KEM-768 (DFR 2^-164.81)
+- `OHQCOML3` (`ParamSet` = 3, `"OHQC-OML-3"`, NIST Category 3): OHQC-3 (n = 35,851, weights 109 / 116, 116, certified Model 2 DFR <= 2^-204.57) + cloaked ML-KEM-1024 (DFR 2^-174.76)
 - `OHQCOML5` (`ParamSet` = 5, `"OHQC-OML-5"`, NIST Category 5): OHQC-5 (n = 57,637, weights 141 / 152, 152, certified Model 2 DFR <= 2^-263.31) + cloaked ML-KEM-1024 (DFR 2^-174.76)
 
 Methods on `ParamSet`:

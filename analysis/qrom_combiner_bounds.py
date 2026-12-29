@@ -672,13 +672,15 @@ def main() -> None:
 
     mean_hd = hd_sum / (n_trials * 256.0)
     joint_tv_enc = worst_tv + math.log2(3.0)
+    worst_tv_ub = math.ceil(worst_tv * 100.0) / 100.0
+    joint_tv_ub = math.ceil(joint_tv_enc * 100.0) / 100.0
     assert programmable_exact == n_trials
     assert recloak_intercepted == n_trials
     assert h1_separated == n_trials and h2_separated == n_trials
     assert 0.45 <= mean_hd <= 0.55
     assert worst_tv < -299.0 and joint_tv_enc < -296.0
 
-    print(f"  320-bit Floyd sampler TV distance (1-vec / 3-vec joint)      : <= 2^{worst_tv:.2f} / 2^{joint_tv_enc:.2f} (< 2^-296)")
+    print(f"  320-bit Floyd sampler TV distance (1-vec / 3-vec joint)      : <= 2^{worst_tv_ub:.2f} / 2^{joint_tv_ub:.2f} (< 2^-296)")
     print(f"  OrigamiDerive QROM bijection programmability (Delta_TV = 0)  : {programmable_exact} / {n_trials} exact")
     print(f"  Reduction B_2 adaptive ct_2* re-cloaking interception        : {recloak_intercepted} / {n_trials} (0 forbidden ML-KEM queries)")
     print(f"  Transcript domain separation (h_1 != h_1* and h_2 != h_2*)   : {h1_separated} / {n_trials} and {h2_separated} / {n_trials}")

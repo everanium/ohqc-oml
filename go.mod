@@ -3,6 +3,6 @@ module github.com/everanium/ohqc-oml
 go 1.27.1
 
 require (
-	github.com/everanium/ohqc v0.2.0
+	github.com/everanium/ohqc v0.2.1
 	golang.org/x/sys v0.49.0
 )

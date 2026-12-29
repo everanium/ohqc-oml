@@ -11,9 +11,9 @@
 // n in {17669, 35851, 57637} with a 320-bit division-free constant-time Robert
 // Floyd fixed-weight sampler (40 bytes per coordinate, zero hardware integer
 // divisions, single-vector statistical distance <= 2^-299.61 < 2^-296, joint
-// 3-vector distance <= 2^-298.03), a constant-time coset-equivariant
-// Soft-Margin GMD-RS concatenated decoder (certified Model 2 DFR <= 2^-138.53,
-// <= 2^-204.58, and <= 2^-263.31), and Origami-512 / OrigamiAONT symmetric
+// 3-vector distance <= 2^-298.02), a constant-time coset-equivariant
+// Soft-Margin GMD-RS concatenated decoder (certified Model 2 DFR <= 2^-138.52,
+// <= 2^-204.57, and <= 2^-263.31), and Origami-512 / OrigamiAONT symmetric
 // hardening. All primitives execute in constant time with respect to secret
 // inputs and scrub temporary stack buffers, pooled scratch arenas, SIMD vector
 // registers, and scratch general-purpose registers before returning.
@@ -22,9 +22,9 @@
 //
 // The package provides three NIST security categories:
 //
-//   - OHQC-OML-1 (Category 1, OHQC-1 [n=17669, weights 73/76,76, DFR <= 2^-138.53] + cloaked ML-KEM-768):
+//   - OHQC-OML-1 (Category 1, OHQC-1 [n=17669, weights 73/76,76, DFR <= 2^-138.52] + cloaked ML-KEM-768):
 //     3,425 B public key, 5,521 B ciphertext, 96 B secret seed, 32 B shared secret.
-//   - OHQC-OML-3 (Category 3, OHQC-3 [n=35851, weights 109/116,116, DFR <= 2^-204.58] + cloaked ML-KEM-1024):
+//   - OHQC-OML-3 (Category 3, OHQC-3 [n=35851, weights 109/116,116, DFR <= 2^-204.57] + cloaked ML-KEM-1024):
 //     6,082 B public key, 10,546 B ciphertext, 96 B secret seed, 32 B shared secret.
 //   - OHQC-OML-5 (Category 5, OHQC-5 [n=57637, weights 141/152,152, DFR <= 2^-263.31] + cloaked ML-KEM-1024):
 //     8,805 B public key, 15,989 B ciphertext, 96 B secret seed, 32 B shared secret.

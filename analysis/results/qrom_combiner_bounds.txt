@@ -20,7 +20,7 @@ ML-KEM-1024   OHQC-OML-3, OHQC-OML-5          1024  874 (255.2 / 231.6b)        
   q_RO = NIST Cat 1 (2^64)  <= 2^-126.0 (negligible)        <= 2^ -61.2                              PASS
   q_RO = NIST Cat 3 (2^80)  <= 2^ -94.0 (negligible)        <= 2^ -13.2                              PASS
   q_RO = High-QRO  (2^96)  <= 2^ -62.0 (negligible)        <= 2^  34.8                              PASS
-  320-bit Floyd sampler TV distance (1-vec / 3-vec joint)      : <= 2^-299.61 / 2^-298.03 (< 2^-296)
+  320-bit Floyd sampler TV distance (1-vec / 3-vec joint)      : <= 2^-299.61 / 2^-298.02 (< 2^-296)
   OrigamiDerive QROM bijection programmability (Delta_TV = 0)  : 128 / 128 exact
   Reduction B_2 adaptive ct_2* re-cloaking interception        : 128 / 128 (0 forbidden ML-KEM queries)
   Transcript domain separation (h_1 != h_1* and h_2 != h_2*)   : 128 / 128 and 128 / 128

@@ -10,8 +10,8 @@ Evaluates and verifies:
      fixed integer product sum sum_i (Z(x)*Z(r2))_i = omega * omega_r with
      Strassen 1D stochastic-dominance 97/161 uncoarsened margin buckets,
      gauge-rescaled ldexp complex Cauchy integration, and global concatenated
-     ML displacement union bounds), certifying <= 2^-138.53 (< 2^-138.40 < 2^-128)
-     for OHQC-1, <= 2^-204.58 (< 2^-192) for OHQC-3, and <= 2^-263.31 (< 2^-256)
+     ML displacement union bounds), certifying <= 2^-138.52 (< 2^-138.40 < 2^-128)
+     for OHQC-1, <= 2^-204.57 (< 2^-192) for OHQC-3, and <= 2^-263.31 (< 2^-256)
      for OHQC-5 — contrasting against the FIPS 207 HQC v5.1 hard-decision BM-RS
      2^-127.91 bottleneck and Step A alone (Soft-Margin GMD-RS at 67/76 -> 2^-226.97
      < 2^-225.7),
@@ -828,15 +828,18 @@ def main() -> None:
         46, 16, 3, pmf_cache[3][1], pmf_cache[3][2], lp_v51, cutoff=-370.0, quick=quick
     )
     assert abs(hd_v51 - (-127.91)) < 0.15 and lcert_v51 < -225.7 and abs(lcert_v51 - (-226.97)) < 0.35
+    lf_v51_ub = math.ceil(lf_v51 * 100.0) / 100.0
+    lml_v51_ub = math.ceil(lml_v51 * 100.0) / 100.0
+    lcert_v51_ub = math.ceil(lcert_v51 * 100.0) / 100.0
     print(
         f"HQC-1 v5.1    (67/76,76)      {p_v51:.6f}   {vm1_v51:7.1f} -> {vm2_v51:7.1f}   "
-        f"2^{hd_v51:7.2f}   2^{lf_v51:8.2f}      2^{lml_v51:8.2f}    2^{lcert_v51:8.2f}      (Step A alone)"
+        f"2^{hd_v51:7.2f}   2^{lf_v51_ub:8.2f}      2^{lml_v51_ub:8.2f}    2^{lcert_v51_ub:8.2f}      (Step A alone)"
     )
 
     ohqc_specs = [
-        ("OHQC-1", 17669, 73, 76, 76, 46, 16, 15, 3, -128.0, -138.40, -138.53, -256.94, -330.0),
-        ("OHQC-3", 35851, 109, 116, 116, 56, 24, 16, 5, -192.0, -204.24, -204.58, -293.12, -350.0),
-        ("OHQC-5", 57637, 141, 152, 152, 90, 32, 29, 5, -256.0, -263.00, -263.31, -485.77, -405.0),
+        ("OHQC-1", 17669, 73, 76, 76, 46, 16, 15, 3, -128.0, -138.40, -138.52, -256.94, -330.0),
+        ("OHQC-3", 35851, 109, 116, 116, 56, 24, 16, 5, -192.0, -204.24, -204.57, -293.12, -350.0),
+        ("OHQC-5", 57637, 141, 152, 152, 90, 32, 29, 5, -256.0, -263.00, -263.31, -485.76, -405.0),
     ]
     ohqc_dfr = {}
     worst_tv = -math.inf
@@ -853,16 +856,21 @@ def main() -> None:
         ohqc_dfr[name] = l_cert
         worst_tv = max(worst_tv, exact_floyd320_tv_log2(n, w), exact_floyd320_tv_log2(n, wr))
         w_desc = f"({w}/{wr},{we})"
+        lf_ub = math.ceil(l_forney * 100.0) / 100.0
+        lm_ub = math.ceil(l_ml * 100.0) / 100.0
+        lc_ub = math.ceil(l_cert * 100.0) / 100.0
         print(
             f"{name:11s}   {w_desc:13s}   {p_star:.6f}   {var_m1:7.1f} -> {var_m2:7.1f}   "
-            f"2^{ldfr_hd:7.2f}   2^{l_forney:8.2f}      2^{l_ml:8.2f}    2^{l_cert:8.2f}      < 2^{int(ceil_log2)} (PASS)"
+            f"2^{ldfr_hd:7.2f}   2^{lf_ub:8.2f}      2^{lm_ub:8.2f}    2^{lc_ub:8.2f}      < 2^{int(ceil_log2)} (PASS)"
         )
 
     joint_tv_enc = worst_tv + math.log2(3.0)
+    worst_tv_ub = math.ceil(worst_tv * 100.0) / 100.0
+    joint_tv_ub = math.ceil(joint_tv_enc * 100.0) / 100.0
     assert worst_tv < -299.0 and joint_tv_enc < -296.0
     print(
-        f"  320-bit Floyd fixed-weight sampler exact TV distance : single-vector <= 2^{worst_tv:.2f}, "
-        f"joint 3-vector (r1,r2,e) <= 2^{joint_tv_enc:.2f} (< 2^-296: PASS)"
+        f"  320-bit Floyd fixed-weight sampler exact TV distance : single-vector <= 2^{worst_tv_ub:.2f}, "
+        f"joint 3-vector (r1,r2,e) <= 2^{joint_tv_ub:.2f} (< 2^-296: PASS)"
     )
 
     print("\n=== 2. Standalone NIST FIPS 203 ML-KEM-{768,1024} Exact Discrete Convolution DFR ===")
@@ -890,7 +898,7 @@ def main() -> None:
     print("  ----------------------------------------   -----------------------------------   ---------------------------")
     log_qro = 64.0
     log_deg = -50.0
-    log_intact = ohqc_dfr["OHQC-1"]  # -138.53 (< -138.40)
+    log_intact = ohqc_dfr["OHQC-1"]  # -138.525 (< -138.52 < -138.40)
     joint_loss_log2 = 3.0 + log_qro + 0.5 * math.log2((2.0 ** log_intact) + (2.0 ** log_deg))
     isolated_loss_log2 = 3.0 + log_qro + 0.5 * log_intact
     assert joint_loss_log2 > 0.0 and isolated_loss_log2 < 0.0
