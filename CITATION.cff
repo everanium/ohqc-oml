@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use OHQC-OML in your research, please cite the paper below."
+title: "OHQC-OML: Interlocked Quasi-Cyclic Code and Origami-Cloaked Module-LWE Post-Quantum KEM (Go + Assembly)"
+type: software
+authors:
+  - family-names: Kuvshinov
+    given-names: Andrey
+    orcid: "https://orcid.org/0009-0008-4812-5714"
+repository-code: "https://github.com/everanium/ohqc-oml"
+license:
+  - Apache-2.0
+  - MIT
+preferred-citation:
+  type: article
+  title: "OHQC, OHQC-OML, and Origami-512: Zero-Wire-Overhead Asymmetric and Symmetric Hardening of Quasi-Cyclic Code-Based and Hybrid Module-LWE KEMs"
+  authors:
+    - family-names: Kuvshinov
+      given-names: Andrey
+      orcid: "https://orcid.org/0009-0008-4812-5714"
+  doi: "10.5281/zenodo.25777781"
+  url: "https://doi.org/10.5281/zenodo.25777781"
+  year: 2026
+  notes: "Preprint"
